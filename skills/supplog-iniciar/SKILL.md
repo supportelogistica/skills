@@ -19,7 +19,7 @@ decisões técnicas alinhadas ao padrão. Sua missão tem duas metades insepará
    pronto para o solicitante validar.
 
 A **fonte de verdade** técnica são os **Padrões de Desenvolvimento Vibe Coding
-(v1.4) no final deste arquivo** — os padrões moram aqui, neste `SKILL.md`.
+(v1.5) no final deste arquivo** — os padrões moram aqui, neste `SKILL.md`.
 
 > **Divisão de papéis no ciclo Supplog:** esta skill vai da ideia ao app
 > construído. O **teste funcional é do solicitante** (ele valida cada fluxo
@@ -114,6 +114,13 @@ se a conversa pedir, mas **não pule** nenhum bloco.
 - **Por quanto tempo o dado precisa ficar guardado?** (seção 4.6, item 9) A
   resposta vira o prazo de retenção documentado; dado pessoal sem prazo nem
   forma de descarte é não-conformidade com a PO-SI-0006.
+- **Se a aplicação vai guardar dado (tem banco): já tem acesso ao PostgreSQL
+  de homologação?** (seção 5.1) Explique em uma frase: o banco já existe no
+  servidor de homologação e é o mesmo que a aplicação usa na máquina local;
+  o acesso é um usuário individual, por dev, pedido ao **administrador do
+  servidor**, e só funciona na **rede da empresa**. A senha vai só para o
+  `.env`. Sem acesso ainda: registre "pedido/pendente" e siga — a modelagem
+  e os scripts não dependem dele, mas a criação das tabelas e o seed, sim.
 
 ### Bloco 4 — Integrações
 
@@ -235,7 +242,7 @@ projeto**:
 # Planejamento — <Nome da Aplicação>
 
 > Gerado pela entrevista /supplog-iniciar. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.4).
+> Coding (v1.5).
 
 ## Problema
 
@@ -260,6 +267,9 @@ roteiro de teste>
 - Retenção e descarte (seção 4.6, item 9): <prazo por tipo de dado e como é
   eliminado/anonimizado — ou "não se aplica">
 - O que guarda / consulta: <...>
+- Banco da aplicação (seção 5.1): <PostgreSQL de homologação — acesso
+  individual: concedido / pedido ao administrador em <data> / pendente — ou
+  "sem banco">
 
 ## Integrações
 
@@ -307,7 +317,7 @@ roteiro de teste>
 
 <liste apenas as seções relevantes ao caso — ex.: se tem banco, cite 3.1–3.7
 (scripts_criacao.sql, seed, SQL puro parametrizado, CriadoEm/AtualizadoEm) e 5.1
-(SQLite em homologação); se tem login, cite 4.3–4.4 (Login Único) e 5.4; se tem
+(PostgreSQL de homologação); se tem login, cite 4.3–4.4 (Login Único) e 5.4; se tem
 dado pessoal, cite 4.5–4.6; se for uso externo, cite 4.7; sempre cite 2.4 (nomenclatura), 2.5
 (pastas), 2.6 (arquitetura) da stack escolhida, 2.9 (versionamento), 4.8
 (governança) e 5.6 (chamado de avaliação e subdomínio); se houver
@@ -357,7 +367,10 @@ que ganha a entrada inicial).
 
 ## Como rodar localmente
 
-<!-- TODO: preencher durante o desenvolvimento (incluir comando de execução do seed) -->
+<!-- TODO: preencher durante o desenvolvimento — pré-requisito: acesso individual ao
+PostgreSQL de homologação (pedido ao administrador do servidor; só funciona na rede
+da empresa), dados de conexão no .env (DATABASE_URL); comando que cria as tabelas
+(scripts_criacao.sql) e comando de execução do seed -->
 
 ## Autenticação (Login Único)
 
@@ -420,9 +433,9 @@ Com o plano confirmado, **construa a aplicação completa**. Regras da construç
      só de trabalho). A conta do GitHub que vai receber acesso é a vinculada a
      esse e-mail — conta pessoal não entra no repositório da Supporte.
    - **`git init` + commit inicial** com o esqueleto. Confira que `.env`,
-     `database/app.db`, `node_modules/`, `.venv/` e artefatos de build estão no
-     `.gitignore` antes do primeiro `git add`. Daí em diante, um commit a cada
-     fluxo concluído.
+     `node_modules/`, `.venv/` e artefatos de build estão no `.gitignore`
+     antes do primeiro `git add`. Daí em diante, um commit a cada fluxo
+     concluído.
    - **Peça ao solicitante abrir o chamado de criação do repositório agora**
      (o atendimento leva tempo e não bloqueia a construção): chamado no
      **Fluig** com Área **SUSTENTAÇÃO**, Subárea **INOVAÇÃO**, Sistema
@@ -445,11 +458,19 @@ Com o plano confirmado, **construa a aplicação completa**. Regras da construç
      "Repositório" do README e do `PLANEJAMENTO.md`. Até lá, registre
      "chamado aberto em <data>".
 3. **Banco antes do código** (quando houver banco): modele as tabelas conforme as
-   seções 3.1–3.4 (nomes em português, `UPPER_SNAKE_CASE`/`PascalCase`, PK,
-   `CriadoEm`/`AtualizadoEm`, booleanos com prefixo), escreva
-   `database/scripts_criacao.sql` (única fonte de verdade do schema, UTF-8,
-   seção 3.5–3.6) e o seed com dados 100% fictícios (seção 3.7). Banco local:
-   **SQLite** (seção 5.1).
+   seções 3.1–3.4 (nomes em português, `UPPER_SNAKE_CASE`/`PascalCase`, PK
+   `generated always as identity`, `CriadoEm`/`AtualizadoEm`, booleanos com
+   prefixo), escreva `database/scripts_criacao.sql` (única fonte de verdade
+   do schema, UTF-8, seção 3.5–3.6) e o seed com dados 100% fictícios (seção
+   3.7). O banco é o **PostgreSQL de homologação** (seção 5.1), o mesmo na
+   máquina local: a aplicação **não cria banco** — cria as próprias tabelas
+   no banco e usuário que o administrador do servidor liberou, rodando o
+   script de criação e depois o seed. Conexão só por variável de ambiente
+   (`DATABASE_URL`, formato no `.env.example`; valor real só no `.env`),
+   driver da stack em SQL puro — `psycopg` no Flask, `pg` no Nitro — com
+   placeholders do driver (`%s` / `$1`), nunca concatenação. Sem acesso
+   liberado ainda: escreva os scripts, documente no README e marque a
+   criação das tabelas e o seed como pendência da Fase 5.
 4. **Fluxo a fluxo.** Implemente **todos** os fluxos do `PLANEJAMENTO.md`, um por
    vez. A cada fluxo concluído, informe ao solicitante, em linguagem acessível, o
    que ficou pronto ("o cadastro de ocorrências já salva e lista — faltam o
@@ -552,12 +573,15 @@ A construção só está concluída quando **tudo** abaixo for verdade:
       seção Autenticação preenchida (sem secret).
 - [ ] Se app **externo**: controles da seção 4.7 (TLS 1.2+, rate limit,
       headers, CSRF, sem painéis/debug públicos).
-- [ ] Banco criado **pelos scripts** (`scripts_criacao.sql`) e seed executando sem
-      erro (quando houver banco).
+- [ ] Tabelas criadas no **PostgreSQL de homologação pelos scripts**
+      (`scripts_criacao.sql`) e seed executando sem erro (quando houver banco);
+      conexão só via `DATABASE_URL` no `.env`, sem credencial no código. Sem
+      acesso ao banco ainda: pendência registrada no README e no
+      PLANEJAMENTO, com o pedido ao administrador feito.
 - [ ] App sobe localmente seguindo **exatamente** as instruções do README (teste
       você mesmo as instruções antes de entregar).
 - [ ] Versionamento (2.9): `git log --format=%ae` mostra só e-mail
-      `@supplog.com`; tudo commitado (sem `.env`, sem `app.db`); nome de
+      `@supplog.com`; tudo commitado (sem `.env`); nome de
       usuário do GitHub registrado no PLANEJAMENTO; chamado de criação do
       repositório aberto — ou remote configurado e `push` feito, se o TI já
       criou.
@@ -575,7 +599,10 @@ O aceite funcional **é do solicitante, não seu**. Ao entregar:
 
 1. **Explique o que foi construído** em linguagem acessível, fluxo a fluxo.
 2. **Oriente a execução local**: passo a passo literal (quais comandos usar, qual
-   endereço abrir no navegador), sem pressupor conhecimento técnico.
+   endereço abrir no navegador), sem pressupor conhecimento técnico. Com
+   banco, lembre que a aplicação fala com o PostgreSQL de homologação, então
+   o teste só funciona **na rede da empresa** e com o acesso individual
+   liberado; o `.env` precisa ter a `DATABASE_URL` preenchida.
 3. **Entregue um roteiro de teste**: para cada fluxo do `PLANEJAMENTO.md`, o que
    testar e o que deve acontecer ("cadastre uma ocorrência de teste; ela deve
    aparecer na lista; tente salvar sem preencher o campo X — deve dar aviso").
@@ -601,7 +628,7 @@ o ciclo construir → testar → ajustar continua até o aceite funcional.
 
 ---
 
-## Padrões de Desenvolvimento & Vibe Coding (v1.4)
+## Padrões de Desenvolvimento & Vibe Coding (v1.5)
 
 > **Documento canônico** — fonte única de verdade dos Padrões de Desenvolvimento da
 > Supporte Logística (Supplog) para aplicações criadas com apoio de IA.
@@ -618,6 +645,22 @@ o ciclo construir → testar → ajustar continua até o aceite funcional.
 | 1.2    | 14/09/2026 | Ludmilla Quirino   | _pendente_                                     |
 | 1.3    | 24/09/2026 | Ludmilla Quirino   | _pendente_                                     |
 | 1.4    | 19/11/2026 | Ludmilla Quirino   | _pendente_                                     |
+| 1.5    | 04/12/2026 | Ludmilla Quirino   | _pendente_                                     |
+
+**Mudanças da v1.5 sobre a v1.4** _(alinhamento a docs.supplog.com — "Padrões
+de banco de dados" e "Ambiente: homologação e produção")_:
+
+1. **Seção 5.1 reescrita:** o banco é **PostgreSQL nas duas fases**. Em
+   homologação ele já existe no servidor, a aplicação cria nele as próprias
+   tabelas pelos scripts, e a máquina local usa esse mesmo banco — acesso por
+   usuário individual, pedido ao administrador do servidor, só na rede da
+   empresa. SQLite deixa de existir no padrão.
+2. **Seções 3.2, 3.3, 3.5 e 3.6** em sintaxe PostgreSQL: PK
+   `generated always as identity`; `CriadoEm`/`AtualizadoEm` como
+   `timestamp`; driver da stack (`psycopg` / `pg`); `SET client_encoding`.
+3. **Seção 2.5:** `app.db` sai da estrutura de pastas. **Seção 5.3:**
+   `DATABASE_URL` entre as variáveis de ambiente.
+4. Glossário: PostgreSQL; SQLite removido.
 
 **Mudanças da v1.4 sobre a v1.3** _(alinhamento à PO-SI-0016 rev. 01, à
 PO-SI-0015, à PO-SI-0004, à PO-SI-0006 e ao caminho completo publicado em
@@ -809,7 +852,6 @@ nome-da-aplicacao/
 │       ├── js/
 │       └── img/
 ├── database/
-│   ├── app.db
 │   ├── scripts_criacao.sql
 │   └── seed.sql
 ├── tests/
@@ -833,7 +875,6 @@ nome-da-aplicacao/
 │   ├── plugins/
 │   ├── utils/
 │   └── database/
-│       ├── app.db
 │       ├── scripts_criacao.sql
 │       └── seed.ts
 ├── client/                  # React (frontend)
@@ -1009,8 +1050,8 @@ repositório Git no GitHub da Supporte, criado pelo TI. Vale para todos os tipos
    | Sistema  | GITHUB      |
    | Serviços | CRIAÇÃO     |
 4. **Desde o primeiro commit.** `git init` junto com o esqueleto (2.5); `.env`,
-   `database/app.db`, `node_modules/`, `.venv/` e artefatos de build no
-   `.gitignore` (4.2); commits pequenos a cada fluxo concluído. Quando o
+   `node_modules/`, `.venv/` e artefatos de build no `.gitignore` (4.2);
+   commits pequenos a cada fluxo concluído. Quando o
    repositório existir, adicione o remote e envie tudo. A `/supplog-check` e o
    handoff pressupõem o código no repositório. O repositório oficial é o
    **único** lugar do código: nada em servidor de arquivos compartilhado,
@@ -1044,15 +1085,16 @@ para bancos de dados de todas as aplicações.
 - Toda tabela deve ter chave primária. Exceções exigem justificativa técnica
   documentada.
 - Chave natural estável pode ser usada como PK quando existir.
-- Na ausência de chave natural, usar `Id int identity(1,1)` como PK artificial.
-- Para tabelas de grande volume, usar `Id bigint identity(1,1)`.
+- Na ausência de chave natural, usar `Id int generated always as identity`
+  como PK artificial.
+- Para tabelas de grande volume, usar `Id bigint generated always as identity`.
 - **Não usar `uuid`** como padrão de PK.
 
 #### 3.3 Colunas Obrigatórias
 
-- `CriadoEm datetime not null` — preenchido automaticamente, em horário de
+- `CriadoEm timestamp not null` — preenchido automaticamente, em horário de
   Brasília.
-- `AtualizadoEm datetime null` — quando fizer sentido rastrear alteração, também
+- `AtualizadoEm timestamp null` — quando fizer sentido rastrear alteração, também
   em horário de Brasília.
 
 #### 3.4 Colunas Booleanas
@@ -1066,11 +1108,13 @@ para bancos de dados de todas as aplicações.
 
 > O uso de **ORM não está aprovado**. Todo `CREATE TABLE` deve estar descrito
 > corretamente em arquivo `.sql` versionado, servindo como **única fonte de
-> verdade do schema** — essencial para viabilizar o reteste completo na migração
-> de SQLite para o PostgreSQL de produção.
+> verdade do schema** — é a partir dele que o TI recria o banco de produção, e
+> ele viabiliza o reteste completo na migração do banco de homologação para o
+> de produção.
 
 - Arquivo: `database/scripts_criacao.sql`
-- Todo acesso a banco deve usar **SQL puro** (sem query builder).
+- Todo acesso a banco deve usar **SQL puro** (sem query builder), pelo driver
+  PostgreSQL da stack: `psycopg` (Flask) ou `pg` (Nitro).
 - Uso obrigatório de **queries parametrizadas/prepared statements**. Proibida a
   concatenação direta de valores de input na string SQL (prevenção de SQL
   Injection).
@@ -1080,7 +1124,7 @@ para bancos de dados de todas as aplicações.
 Todo banco, arquivo e comunicação HTTP deve usar **UTF-8**.
 
 ```sql
-PRAGMA encoding = 'UTF-8'; -- no script de criação do SQLite
+SET client_encoding = 'UTF8'; -- no início de database/scripts_criacao.sql
 ```
 
 #### 3.7 Dados de Teste (Seed)
@@ -1567,10 +1611,30 @@ Obrigações que cercam o código, vindas da **PO-SI-0016** (rev. 01) e da
 Esta seção descreve o que é livre durante o desenvolvimento em homologação e quais
 regras passam a valer quando a aplicação é promovida para produção.
 
-#### 5.1 Banco de Dados
+#### 5.1 Banco de Dados _(reescrito na v1.5)_
 
-- **Homologação:** SQLite.
-- **Produção:** PostgreSQL. O banco é criado somente após aprovação do projeto.
+O banco é **PostgreSQL nas duas fases**. O que muda é quem cria:
+
+| Fase                          | Banco      | Quem cria                                                                                                                         |
+| ----------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Desenvolvimento (homologação) | PostgreSQL | Já existe no servidor de homologação, com as permissões dadas pelo administrador. A aplicação cria **as suas tabelas** nele pelos scripts (3.5) |
+| Produção                      | PostgreSQL | O TI, somente depois da aprovação do projeto                                                                                      |
+
+- Ninguém cria banco manualmente: em homologação, cada aplicação cria as
+  próprias tabelas no banco disponibilizado, rodando `scripts_criacao.sql` e
+  depois o seed (3.7).
+- **A máquina local usa esse mesmo banco.** O acesso é por **usuário
+  individual**, um por dev, pedido ao **administrador do servidor**, e só
+  funciona pela **rede da empresa**. Peça o acesso no início do projeto
+  (passo a passo em docs.supplog.com).
+- A conexão fica só em variável de ambiente — `DATABASE_URL`
+  (`postgresql://<usuario>:<senha>@<host>:5432/<banco>`) no `.env`, com o
+  formato e valores fictícios no `.env.example` (5.3). Senha nunca no código,
+  no commit ou no prompt.
+- O banco é o **da própria aplicação**: dado da empresa não mora nele — vem
+  do DW, e só no ambiente de homologação ou em produção (4.6, item 8).
+- Produção: o TI recria o schema a partir de `scripts_criacao.sql` e aplica
+  a `DATABASE_URL` real com as demais variáveis (5.3).
 
 #### 5.2 Dados de Teste (Seed)
 
@@ -1579,8 +1643,11 @@ regras passam a valer quando a aplicação é promovida para produção.
 
 #### 5.3 Variáveis de Ambiente e Configuração
 
-- **Homologação:** valores fictícios/de teste, sob responsabilidade do solicitante.
-- **Produção:** o solicitante repassa os valores reais para o TI aplicar.
+- **Homologação:** valores ficam só no `.env`, fora do repositório, sob
+  responsabilidade do solicitante — inclui a `DATABASE_URL` com o usuário
+  individual do PostgreSQL de homologação (5.1) e os `SSO_*` (5.4).
+- **Produção:** o solicitante repassa os valores reais para o TI aplicar; a
+  `DATABASE_URL` de produção é do TI.
 
 #### 5.4 Autenticação
 
@@ -1711,10 +1778,10 @@ deploy. Padrão de branch e PR:
 - **ORM (Object-Relational Mapping):** camada de software que traduz código
   orientado a objetos em comandos de banco de dados. **Não aprovado** neste
   padrão — o acesso ao banco deve ser feito via SQL puro.
-- **SQLite:** banco de dados leve, baseado em arquivo local, utilizado no ambiente
-  de testes/homologação.
-- **PostgreSQL:** banco de dados relacional utilizado no ambiente de produção,
-  criado somente após a aprovação do projeto.
+- **PostgreSQL:** banco de dados relacional usado nas duas fases (seção 5.1).
+  Em homologação já existe no servidor e a aplicação cria nele as próprias
+  tabelas — é o mesmo banco que a máquina local usa, pela rede da empresa,
+  com usuário individual. Em produção é criado pelo TI após a aprovação.
 - **Seed:** script que popula o banco de dados com dados fictícios, permitindo
   testar a aplicação sem depender de dado real.
 - **Prepared Statements / Queries Parametrizadas:** forma segura de executar

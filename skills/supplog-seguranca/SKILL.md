@@ -157,9 +157,11 @@ Verifique cada item da referência embutida que se aplica ao tipo. Procure
 - **E. Segredos e configuração (13.1–13.5):** `.env` no `.gitignore` e fora
   do histórico (`git ls-files`, `git log --all -- .env`); `.env.example`
   completo e sem valor real; busca por segredo hardcoded (`password=`,
-  `secret`, `api_key`, `token`, chaves com prefixos conhecidos — `sk-`,
-  `ghp_`, `AKIA`, `xox`); nada real em README, comentário ou mensagem de
-  commit (`git log --all -p -S`).
+  `secret`, `api_key`, `token`, string de conexão `postgresql://` com senha
+  fora do `.env`, chaves com prefixos conhecidos — `sk-`, `ghp_`, `AKIA`,
+  `xox`); nada real em README, comentário ou mensagem de commit
+  (`git log --all -p -S`). A senha do PostgreSQL de homologação é do usuário
+  individual do dev: só no `.env`, nunca no prompt.
 - **F. Dependências e links (9.1–9.6, 7.16):** cada dependência existe no
   registro oficial (`npm view` / `pip index versions`), tem manutenção ativa
   (última versão há menos de 2 anos ou projeto declaradamente estável) e
