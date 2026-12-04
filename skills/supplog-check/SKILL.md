@@ -11,7 +11,7 @@ precisa saber — em português claro — o que está conforme, o que não está
 pedir ao Claude para corrigir.
 
 A **fonte de verdade** desta auditoria é a **referência embutida no final deste
-arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.4), derivados do
+arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.5), derivados do
 documento canônico em `skills/supplog-iniciar/SKILL.md` do repositório
 de skills da Supplog. **Audite contra ela, item a item** — não de memória.
 
@@ -74,7 +74,8 @@ configuração, dependências):
   (remote no GitHub da Supporte?), `git config user.email` (termina em
   `@supplog.com`?), `git log --format=%ae | sort -u` (algum autor com e-mail
   pessoal?), `git status --short` (código fora do commit?) e
-  `git ls-files .env database/app.db` (segredo ou banco no histórico?). Projeto
+  `git ls-files .env '*.db' '*.sqlite'` (segredo ou banco local no
+  histórico?). Projeto
   **sem `.git/`** — caso típico de aplicação anterior ao padrão — é
   **Não conforme** em 2.9, e a correção começa pelo chamado de criação do
   repositório (ver tabela). Continue a auditoria normalmente.
@@ -93,8 +94,8 @@ interface não audita XSS). Cobertura por área:
 | Nomenclatura de código | 2.4              | snake_case/PascalCase/camelCase conforme a stack; comentários em português                                                                                      |
 | README                 | 2.7              | todas as seções obrigatórias presentes e preenchidas (inclui "Autenticação (Login Único)" sem `client_secret` e "Endereço em produção" com o subdomínio no domínio do escopo: `<app>.supportelogistica.com.br` se interno, `<app>.supplog.com` se externo — ausente ou com domínio trocado: Parcial, pendência de handoff, pois o chamado de avaliação exige o subdomínio) |
 | Identidade visual      | 2.8              | apps com UI: tokens/fontes/logo/favicon do [brand](https://github.com/supportelogistica/brand); cores chumbo/laranja/branco; Lucide; zero emojis (automações sem tela: Não se aplica) |
-| Versionamento          | 2.9              | `.git/` presente; remote na organização do GitHub Supporte Logistica - Vibe Coders ou chamado de criação registrado no README/PLANEJAMENTO (com nome de usuário do GitHub); `user.email` e autores dos commits com `@supplog.com` (e-mail pessoal: Não conforme); `.env` e `app.db` fora do histórico; nada relevante fora do commit; README com o endereço do repositório. Sem repositório → correção: "Peça ao Claude: 'configure o Git deste projeto com meu e-mail Supplog, faça o primeiro commit sem o .env e me dê o texto do chamado no Fluig, Sustentação → Inovação → GitHub → Criação (projeto de vibe coding com o Claude, repositório na organização Supporte Logistica - Vibe Coders, com meu nome de usuário do GitHub)'" |
-| Dados                  | 3.1–3.7          | nomenclatura de tabelas/colunas; PK; CriadoEm/AtualizadoEm; booleanos; sem ORM; SQL puro parametrizado; scripts_criacao.sql; UTF-8; seed                        |
+| Versionamento          | 2.9              | `.git/` presente; remote na organização do GitHub Supporte Logistica - Vibe Coders ou chamado de criação registrado no README/PLANEJAMENTO (com nome de usuário do GitHub); `user.email` e autores dos commits com `@supplog.com` (e-mail pessoal: Não conforme); `.env` fora do histórico; nada relevante fora do commit; README com o endereço do repositório. Sem repositório → correção: "Peça ao Claude: 'configure o Git deste projeto com meu e-mail Supplog, faça o primeiro commit sem o .env e me dê o texto do chamado no Fluig, Sustentação → Inovação → GitHub → Criação (projeto de vibe coding com o Claude, repositório na organização Supporte Logistica - Vibe Coders, com meu nome de usuário do GitHub)'" |
+| Dados                  | 3.1–3.7          | nomenclatura de tabelas/colunas; PK `generated always as identity` (sem uuid); CriadoEm/AtualizadoEm `timestamp`; booleanos; sem ORM; SQL puro parametrizado pelo driver PostgreSQL (`psycopg` / `pg`); scripts_criacao.sql com `SET client_encoding = 'UTF8'`; seed |
 | Segurança              | 4.1, 4.2, 4.5    | validação rigorosa no back-end; OWASP Top 10 e API Top 10 (sem injeção/XSS/BOLA); SQL param.; escape; erros sem stack; logs/auditoria com usuário e IP; upload; logout real; timeout 15–30 min (ou 2–5 em alto risco: financeiro, RH, LGPD, admin); certificados fora de público; .env; .env.example; sem hardcode; deps de IA conferidas; sem links externos/badges/rastreadores; criptografia trânsito/repouso; anonimização; classificação dos dados (pessoal/sensível/confidencial) registrada no PLANEJAMENTO/README (fonte: PO-SI-0016). Varredura de CVEs e checklist completa da política: `/supplog-seguranca` |
 | Governança             | 4.8              | README/PLANEJAMENTO registram o status do Termo de Ciência e Responsabilidade (FO-SI-0025) e nenhum arquivo de deploy/config aponta para hospedagem externa (`vercel.json`, `netlify.toml`, `render.yaml`, Supabase, GitHub Pages, workflow de deploy para fora) — presença: Não conforme; `RELATORIO-SEGURANCA.md` existe (ausente: Parcial — "rode a `/supplog-seguranca`") |
 | Controle de acessos    | 4.3              | contas nominais (sem genéricas nem usuário "coringa" que contorne o SSO); RBAC no banco do app chaveado por `sub` quando há papéis ou dado sensível; conexão DB com privilégio mínimo                                           |
@@ -102,7 +103,7 @@ interface não audita XSS). Cobertura por área:
 | Login próprio (exceção)| 4.4.1            | **só se existir** login com senha no app: exige autorização registrada no PLANEJAMENTO/README (sem ela: Não conforme em 4.4 — correção: "rode a `/supplog-sso` para migrar ao Login Único"); hash bcrypt/argon2; senha mín. 14 com 4 categorias; bloqueio dicionário/padrões/termos da org; histórico das últimas 5; checagem de vazamento; rotação 90d (elevados); bloqueio ≥ 15 min após 5 tentativas; msgs genéricas; recuperação por token (apps só com SSO: Não se aplica) |
 | Higiene LGPD           | 4.6              | as 9 regras: inventário, back-end obrigatório, acesso restrito, seed fictício, nada em URL, logs, minimização, fonte DW, retenção e descarte documentados (dado pessoal sem prazo: Não conforme)                                 |
 | App externo            | 4.7              | MFA via Login Único (sem MFA próprio; "Quem pode entrar" inclui externos); TLS 1.2+; rate limiting; CSP/HSTS/X-Frame-Options; CSRF; cert AC confiável; sem admin/debug públicos; herança 4.1/4.3/4.4 (apps internos: Não se aplica) |
-| Ambiente               | 5.1–5.2, 5.4, 5.6 | SQLite em homologação; seed existe (e lembrete: não pode ir para produção); SSO integrado desde a homologação; README registra `client_id` e Redirect URIs por ambiente; Redirect URIs de produção (quando registradas) no subdomínio `https://<app>.<dominio>/...` — igual ao "Endereço em produção" |
+| Ambiente               | 5.1–5.3, 5.4, 5.6 | PostgreSQL de homologação: conexão só por `DATABASE_URL` (chave no `.env.example`, valor real fora do repo; string de conexão ou senha hardcoded: Não conforme); SQLite, arquivo `.db` ou driver `sqlite3`/`better-sqlite3` no projeto: Não conforme em 5.1 — correção: "migrar para o PostgreSQL de homologação"; seed existe (e lembrete: não pode ir para produção); SSO integrado desde a homologação; README registra `client_id` e Redirect URIs por ambiente; Redirect URIs de produção (quando registradas) no subdomínio `https://<app>.<dominio>/...` — igual ao "Endereço em produção" |
 
 ### Passo 3 — Verificar item a item
 
@@ -134,7 +135,7 @@ críticos). Se já existir um relatório anterior, sobrescreva.
 # Relatório de Conformidade — <Nome do Projeto>
 
 > Gerado por /supplog-check em <data>. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.4). Auditoria estática, read-only — nenhum arquivo do projeto foi
+> Coding (v1.5). Auditoria estática, read-only — nenhum arquivo do projeto foi
 > alterado. A seção LGPD verifica higiene técnica, não conformidade jurídica.
 > A autoanálise de segurança da PO-SI-0016 é da /supplog-seguranca. A
 > aprovação final para produção é do TI.
@@ -189,7 +190,7 @@ separada do solicitante com o Claude, guiada pelo relatório.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.4) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.5) — referência embutida
 
 _(Fonte de verdade da auditoria. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md` — cite estes números no
@@ -226,12 +227,12 @@ relatório.)_
 ### 2.5 Estrutura de pastas padrão
 
 - **Flask:** `app/` (`__init__.py`, `routes/`, `models/`, `services/`,
-  `templates/`, `static/` com `css/`, `js/`, `img/`), `database/` (`app.db`,
-  `scripts_criacao.sql`, `seed.sql`), `tests/`, `migrations/`, `.env.example`,
+  `templates/`, `static/` com `css/`, `js/`, `img/`), `database/`
+  (`scripts_criacao.sql`, `seed.sql`), `tests/`, `migrations/`, `.env.example`,
   `requirements.txt`, `tailwind.config.js`, `package.json`, `README.md`,
   `.gitignore`.
 - **Node/Nitro:** `server/` (`api/`, `routes/`, `middleware/`, `plugins/`,
-  `utils/`, `database/` com `app.db`, `scripts_criacao.sql`, `seed.ts`),
+  `utils/`, `database/` com `scripts_criacao.sql`, `seed.ts`),
   `client/` (`src/` com `components/`, `pages/`, `hooks/`, `services/`,
   `App.tsx`; `public/`, `index.html`, `vite.config.ts`, `package.json`),
   `nitro.config.ts`, `package.json`, `tsconfig.json`, `.env.example`,
@@ -298,8 +299,8 @@ vive em repositório Git no GitHub da Supporte, criado pelo TI.
   GitHub**. Remote no GitHub da Supporte configurado; enquanto o chamado não
   é atendido, README / PLANEJAMENTO registram "chamado aberto em <data>"
   (Parcial, não Não conforme).
-- **Desde o primeiro commit:** `.git/` presente; `.env`, `database/app.db`,
-  `node_modules/`, `.venv/`, build fora do histórico (`git ls-files`); código
+- **Desde o primeiro commit:** `.git/` presente; `.env`, `node_modules/`,
+  `.venv/`, build fora do histórico (`git ls-files`); código
   relevante commitado. Sem `.git/`: Não conforme.
 - **Aplicação existente sem versionamento:** mesmos passos antes da auditoria —
   primeiro commit com o estado atual, sem segredos; sem reconstruir histórico.
@@ -313,17 +314,19 @@ vive em repositório Git no GitHub da Supporte, criado pelo TI.
   antes do atributo (`EnderecoUf`, `ClienteEmail`); domínios relacionados começam
   igual (`CLIENTE`, `CLIENTE_ENDERECO`).
 - **3.2 PK:** toda tabela tem PK (exceção exige justificativa documentada); chave
-  natural estável quando existir; senão `Id int identity(1,1)` (`bigint` para
-  grande volume). **Não usar uuid** como padrão.
-- **3.3 Colunas obrigatórias:** `CriadoEm datetime not null` (automático, horário
-  de Brasília); `AtualizadoEm datetime null` quando fizer sentido.
+  natural estável quando existir; senão `Id int generated always as identity`
+  (`bigint` para grande volume). **Não usar uuid** como padrão.
+- **3.3 Colunas obrigatórias:** `CriadoEm timestamp not null` (automático,
+  horário de Brasília); `AtualizadoEm timestamp null` quando fizer sentido.
 - **3.4 Booleanos:** prefixos `Esta`, `Possui`, `Permite`, `Deve` (ex.:
   `EstaAtivo`); omitir prefixo quando dependeria de Is/Eh (`Vip`, `Paletizado`).
 - **3.5 Sem ORM:** todo `CREATE TABLE` em `database/scripts_criacao.sql`
-  versionado (única fonte de verdade do schema — viabiliza o reteste na migração
-  SQLite → PostgreSQL); acesso a banco em **SQL puro** (sem query builder),
-  sempre **parametrizado** — proibido concatenar input na string SQL.
-- **3.6 Encoding:** UTF-8 em tudo (`PRAGMA encoding = 'UTF-8';` no SQLite).
+  versionado (única fonte de verdade do schema — é dele que o TI recria o banco
+  de produção); acesso a banco em **SQL puro** (sem query builder) pelo driver
+  PostgreSQL da stack (`psycopg` no Flask, `pg` no Nitro), sempre
+  **parametrizado** — proibido concatenar input na string SQL.
+- **3.6 Encoding:** UTF-8 em tudo (`SET client_encoding = 'UTF8';` no início
+  de `scripts_criacao.sql`).
 - **3.7 Seed:** todo projeto com banco tem seed com dados fictícios em
   `database/seed.sql` (ou `seed.py`/`seed.ts` com lógica); comando de execução no
   README ("Como Rodar Localmente").
@@ -502,8 +505,16 @@ oficial. Autoanálise de segurança: `RELATORIO-SEGURANCA.md` presente
 
 ### 5.1–5.4 Ambiente (o que a auditoria estática cobre)
 
-- **5.1 Banco:** homologação **SQLite**; produção **PostgreSQL** (criado só após
-  aprovação).
+- **5.1 Banco:** **PostgreSQL nas duas fases.** Homologação: o banco já existe
+  no servidor, a aplicação cria nele as próprias tabelas pelos scripts e a
+  máquina local usa esse mesmo banco (usuário individual, rede da empresa).
+  Produção: criado pelo TI só após aprovação, a partir de
+  `scripts_criacao.sql`. No código: conexão só via `DATABASE_URL` (chave no
+  `.env.example`), driver `psycopg`/`pg`; qualquer resquício de SQLite
+  (arquivo `.db`, `sqlite3`, `better-sqlite3`, `PRAGMA`) é Não conforme —
+  correção: "migre o banco para o PostgreSQL de homologação".
+- **5.3 Variáveis:** `.env` fora do repositório com `DATABASE_URL` e `SSO_*`;
+  `.env.example` versionado com as chaves e valores fictícios.
 - **5.2 Seed:** existe e roda em homologação; **não pode continuar existindo no
   projeto em produção** (sinalizar como pendência de handoff, não como erro em
   homologação).

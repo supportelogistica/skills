@@ -17,7 +17,7 @@ acontecer depois**, em português claro.
 > colar. A skill prepara o pacote; a abertura do chamado é do solicitante.
 
 A **fonte de verdade** é a referência embutida no final deste arquivo (Padrões de
-Desenvolvimento Vibe Coding v1.4, derivada do documento canônico
+Desenvolvimento Vibe Coding v1.5, derivada do documento canônico
 `skills/supplog-iniciar/SKILL.md` do repositório de skills da
 Supplog).
 
@@ -65,8 +65,10 @@ Verifique e **relate em linguagem acessível**:
   pendência a sinalizar). Inclui o item **"Endereço em produção"** com o
   subdomínio.
 - **Segredos:** `.env` está no `.gitignore` e fora do projeto versionado?
-  `.env.example` existe com todas as chaves (inclusive `SSO_ISSUER`,
-  `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET`, `SSO_APP_URL` quando há login)?
+  `.env.example` existe com todas as chaves (inclusive `DATABASE_URL` quando
+  há banco e `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET`,
+  `SSO_APP_URL` quando há login)? Nenhuma string de conexão ou senha de banco
+  no código?
 - **Login Único (quando há login, seção 4.4/5.4):** o README traz a seção
   "Autenticação (Login Único)" com modo, quem pode entrar, `client_id` e
   Redirect URIs (sem secret)? Não há tela/tabela de senha própria? **Pergunte ao
@@ -152,8 +154,9 @@ do repositório.
   `.env.producao`…— **exceto** `.env.example`, que vai junto), `.git/`,
   `node_modules/`, `__pycache__/`, `.venv/`, `*.pyc`, artefatos de build
   (`dist/`, `build/`), zips de handoff anteriores, certificados (`.pfx`,
-  `.pem`, `.crt`, `.enc`) e `database/app.db` (o TI recria o banco com
-  `scripts_criacao.sql` + seed — isso faz parte da avaliação).
+  `.pem`, `.crt`, `.enc`) e qualquer arquivo de banco local de versões
+  antigas do padrão (`*.db`, `*.sqlite`) — o TI recria o banco com
+  `scripts_criacao.sql` + seed, isso faz parte da avaliação.
 - **Incluir todo o resto:** código, `README.md`, `.env.example`,
   `database/scripts_criacao.sql`, seed, `.gitignore`, testes — e
   `PLANEJAMENTO.md`, `RELATORIO-CHECK.md` e `RELATORIO-SEGURANCA.md` quando
@@ -171,7 +174,7 @@ anterior, sobrescreva):
 # Guia de Handoff — <Nome da Aplicação>
 
 > Gerado por /supplog-handoff em <data>. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.4). Este guia orienta o chamado de avaliação ao TI — quem
+> Coding (v1.5). Este guia orienta o chamado de avaliação ao TI — quem
 > aprova ou reprova é o TI (SLA na seção "Depois do chamado").
 
 ## O pacote
@@ -268,8 +271,9 @@ anterior, sobrescreva):
 
 Os valores reais **não vão no zip**. Deixe-os anotados em local seguro (nunca em
 e-mail aberto ou chat público) para repassar ao TI quando ele for aplicar a
-configuração de produção (seção 5.3 do padrão). Com Login Único, isso inclui
-`SSO_CLIENT_SECRET` e o `SSO_APP_URL` de produção
+configuração de produção (seção 5.3 do padrão). A `DATABASE_URL` de produção
+é do TI — a sua, do PostgreSQL de homologação, não vai. Com Login Único,
+isso inclui `SSO_CLIENT_SECRET` e o `SSO_APP_URL` de produção
 (`https://<subdominio>.<dominio>`, o endereço do subdomínio desejado, que
 precisa bater com a Redirect URI cadastrada). Se suspeitar que o secret vazou, gere um novo em "Minhas
 aplicações" antes de repassar — o antigo para de funcionar na hora.
@@ -287,7 +291,8 @@ aplicações" antes de repassar — o antigo para de funcionar na hora.
   chamado**. Acompanhe-o — é o acompanhamento que mantém a aplicação em
   homologação.
 - **Aprovado:** a aplicação sobe para produção no subdomínio informado — o
-  banco definitivo (PostgreSQL) é criado somente após a aprovação (5.1), o
+  banco de produção é criado pelo TI somente após a aprovação, a partir de
+  `scripts_criacao.sql` (5.1), o
   seed não segue para produção (5.2), a manutenção passa a ser do TI (5.5) e o
   login em produção é pelo Login Único com a aplicação aprovada no SSO e as
   Redirect URIs de produção cadastradas (5.4).
@@ -324,7 +329,7 @@ mesmo chamado; e o prazo de resposta esperado é o SLA de 10 dias úteis.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.4) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.5) — referência embutida
 
 _(Trechos relevantes ao handoff. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md`.)_
@@ -351,7 +356,7 @@ Logistica - Vibe Coders**, criado pelo TI via chamado no Fluig (Sustentação �
 Inovação → GitHub → Criação; informar projeto de vibe coding construído com o
 Claude, responsável com e-mail corporativo e **nome de usuário do GitHub**,
 cuja conta tem o e-mail `@supplog.com` verificado). Commits com e-mail
-`@supplog.com`; `.env` e `app.db` fora do histórico; código enviado ao
+`@supplog.com`; `.env` fora do histórico; código enviado ao
 repositório antes do handoff; README com o endereço. O repositório oficial é
 o único lugar do código.
 
@@ -391,8 +396,11 @@ produção.
 
 ### 5. Ambiente (Homologação x Produção)
 
-- **5.1 Banco:** homologação **SQLite**; produção **PostgreSQL** (criado somente
-  após aprovação do projeto).
+- **5.1 Banco:** **PostgreSQL nas duas fases.** Homologação: banco já
+  existente no servidor, onde a aplicação criou as próprias tabelas pelos
+  scripts (a máquina local usa esse mesmo banco, com usuário individual).
+  Produção: criado pelo TI somente após aprovação, a partir de
+  `scripts_criacao.sql`; a `DATABASE_URL` de produção é do TI.
 - **5.2 Seed:** existe e roda em homologação; em produção o script **não pode
   continuar existindo** no projeto.
 - **5.3 Env:** homologação usa valores fictícios; na subida, o solicitante
