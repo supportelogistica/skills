@@ -11,7 +11,7 @@ precisa saber — em português claro — o que está conforme, o que não está
 pedir ao Claude para corrigir.
 
 A **fonte de verdade** desta auditoria é a **referência embutida no final deste
-arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.5), derivados do
+arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.6), derivados do
 documento canônico em `skills/supplog-iniciar/SKILL.md` do repositório
 de skills da Supplog. **Audite contra ela, item a item** — não de memória.
 
@@ -94,7 +94,7 @@ interface não audita XSS). Cobertura por área:
 | Nomenclatura de código | 2.4              | snake_case/PascalCase/camelCase conforme a stack; comentários em português                                                                                      |
 | README                 | 2.7              | todas as seções obrigatórias presentes e preenchidas (inclui "Autenticação (Login Único)" sem `client_secret` e "Endereço em produção" com o subdomínio no domínio do escopo: `<app>.supportelogistica.com.br` se interno, `<app>.supplog.com` se externo — ausente ou com domínio trocado: Parcial, pendência de handoff, pois o chamado de avaliação exige o subdomínio) |
 | Identidade visual      | 2.8              | apps com UI: tokens/fontes/logo/favicon do [brand](https://github.com/supportelogistica/brand); cores chumbo/laranja/branco; Lucide; zero emojis (automações sem tela: Não se aplica) |
-| Versionamento          | 2.9              | `.git/` presente; remote na organização do GitHub Supporte Logistica - Vibe Coders ou chamado de criação registrado no README/PLANEJAMENTO (com nome de usuário do GitHub); `user.email` e autores dos commits com `@supplog.com` (e-mail pessoal: Não conforme); `.env` fora do histórico; nada relevante fora do commit; README com o endereço do repositório. Sem repositório → correção: "Peça ao Claude: 'configure o Git deste projeto com meu e-mail Supplog, faça o primeiro commit sem o .env e me dê o texto do chamado no Fluig, Sustentação → Inovação → GitHub → Criação (projeto de vibe coding com o Claude, repositório na organização Supporte Logistica - Vibe Coders, com meu nome de usuário do GitHub)'" |
+| Versionamento          | 2.9              | `.git/` presente; remote na organização do GitHub Supporte Logistica - Vibe Coders ou chamado de criação registrado no README/PLANEJAMENTO (com nome de usuário do GitHub); `user.email` e autores dos commits com `@supplog.com` (e-mail pessoal: Não conforme); `.env` fora do histórico; nada relevante fora do commit; README com o endereço do repositório. Sem repositório → correção: "Peça ao Claude: 'configure o Git deste projeto com meu e-mail Supplog, faça o primeiro commit sem o .env e me dê o texto do chamado no SuppHub, serviço Avaliação de Desenvolvimento de IA, Tipo Solicitação Novo sistema (criação de repositório para projeto de vibe coding com o Claude, repositório na organização Supporte Logistica - Vibe Coders, com meu nome de usuário do GitHub)'" |
 | Dados                  | 3.1–3.7          | nomenclatura de tabelas/colunas; PK `generated always as identity` (sem uuid); CriadoEm/AtualizadoEm `timestamp`; booleanos; sem ORM; SQL puro parametrizado pelo driver PostgreSQL (`psycopg` / `pg`); scripts_criacao.sql com `SET client_encoding = 'UTF8'`; seed |
 | Segurança              | 4.1, 4.2, 4.5    | validação rigorosa no back-end; OWASP Top 10 e API Top 10 (sem injeção/XSS/BOLA); SQL param.; escape; erros sem stack; logs/auditoria com usuário e IP; upload; logout real; timeout 15–30 min (ou 2–5 em alto risco: financeiro, RH, LGPD, admin); certificados fora de público; .env; .env.example; sem hardcode; deps de IA conferidas; sem links externos/badges/rastreadores; criptografia trânsito/repouso; anonimização; classificação dos dados (pessoal/sensível/confidencial) registrada no PLANEJAMENTO/README (fonte: PO-SI-0016). Varredura de CVEs e checklist completa da política: `/supplog-seguranca` |
 | Governança             | 4.8              | README/PLANEJAMENTO registram o status do Termo de Ciência e Responsabilidade (FO-SI-0025) e nenhum arquivo de deploy/config aponta para hospedagem externa (`vercel.json`, `netlify.toml`, `render.yaml`, Supabase, GitHub Pages, workflow de deploy para fora) — presença: Não conforme; `RELATORIO-SEGURANCA.md` existe (ausente: Parcial — "rode a `/supplog-seguranca`") |
@@ -135,7 +135,7 @@ críticos). Se já existir um relatório anterior, sobrescreva.
 # Relatório de Conformidade — <Nome do Projeto>
 
 > Gerado por /supplog-check em <data>. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.5). Auditoria estática, read-only — nenhum arquivo do projeto foi
+> Coding (v1.6). Auditoria estática, read-only — nenhum arquivo do projeto foi
 > alterado. A seção LGPD verifica higiene técnica, não conformidade jurídica.
 > A autoanálise de segurança da PO-SI-0016 é da /supplog-seguranca. A
 > aprovação final para produção é do TI.
@@ -190,7 +190,7 @@ separada do solicitante com o Claude, guiada pelo relatório.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.5) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.6) — referência embutida
 
 _(Fonte de verdade da auditoria. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md` — cite estes números no
@@ -293,8 +293,9 @@ vive em repositório Git no GitHub da Supporte, criado pelo TI.
   pessoal, não entra). E-mail pessoal em commit: Não conforme.
 - **Repositório via chamado:** cada aplicação tem repositório próprio na
   organização do GitHub **Supporte Logistica - Vibe Coders**, criado pelo TI a
-  partir de chamado no Fluig (Sustentação → Inovação → GitHub → Criação),
-  informando projeto de vibe coding construído com o Claude, nome da
+  partir de chamado no SuppHub (serviço Avaliação de Desenvolvimento de IA,
+  Tipo Solicitação Novo sistema), informando pedido de criação de
+  repositório para projeto de vibe coding construído com o Claude, nome da
   aplicação e responsável com e-mail corporativo e **nome de usuário do
   GitHub**. Remote no GitHub da Supporte configurado; enquanto o chamado não
   é atendido, README / PLANEJAMENTO registram "chamado aberto em <data>"
@@ -525,10 +526,10 @@ oficial. Autoanálise de segurança: `RELATORIO-SEGURANCA.md` presente
   byte a byte. Aprovação
   e URIs de produção são Não verificável no código — registrar como pendência
   de handoff, indicando que o usuário confira em "Minhas aplicações".
-- **5.6 Chamado de avaliação e subdomínio:** a entrega é por chamado no Fluig
-  (Sustentação → Inovação → Desenvolvimento IA → Avaliação Desenvolvimento)
-  e exige o **subdomínio desejado** (minúsculas, sem acento, hífen, igual ao
-  `client_id`) com o domínio definido pelo escopo: app **interno** →
+- **5.6 Chamado de avaliação e subdomínio:** a entrega é por chamado no
+  SuppHub (serviço Avaliação de Desenvolvimento de IA, Tipo Solicitação Novo
+  sistema, `.zip` anexado) e exige o **subdomínio desejado** (minúsculas,
+  sem acento, hífen, igual ao `client_id`) com o domínio definido pelo escopo: app **interno** →
   `nome-da-aplicacao.supportelogistica.com.br`; app **externo** (4.7) →
   `nome-da-aplicacao.supplog.com`. O README registra o subdomínio em
   "Endereço em produção"; ausente em app com tela ou API: Parcial — pendência

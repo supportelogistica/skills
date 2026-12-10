@@ -347,7 +347,8 @@ tradução para o padrão Vibe Coding está nas seções 4.1–4.8 de
 ### PO-SI-0016 — Política de Desenvolvimento Seguro (rev. 01, 09/11/2026)
 
 **6. Papéis.** 6.1 O responsável pela aplicação segue os requisitos, corrige o
-apontado, usa só canais oficiais (e-mail, Teams, Fluig), **realiza autoanálise
+apontado, usa só canais oficiais (e-mail, Teams, Fluig — os chamados do vibe
+coding hoje tramitam no SuppHub, seção 5.6 do padrão), **realiza autoanálise
 de segurança antes de submeter** e assina o Termo de Ciência e
 Responsabilidade antes de iniciar o desenvolvimento. 6.2 Sustentação valida
 funcionamento e clean code. 6.3 Segurança da Informação faz a validação final,
@@ -459,7 +460,8 @@ homologação **só nos ambientes do TI**; vedadas plataformas externas de
 hospedagem ou geração de aplicação (Vercel, Netlify, Render, Supabase, GitHub
 Pages e similares) e contas pessoais. 15.4 Prazo de 5 a 10 dias úteis,
 extensível (complexidade, equipe externa, ROPA/DPO). 15.5 Aprovação pelo
-Fluig, conforme PGP-SI-0015.
+Fluig, conforme PGP-SI-0015 _(na prática, o chamado de avaliação do vibe
+coding é aberto no SuppHub — seção 5.6 do padrão)_.
 
 **16. Sanções.** A SI pode auditar repositórios sem aviso, revogar
 credenciais, paralisar deploy e **retirar do ar** aplicação com

@@ -19,7 +19,7 @@ decisões técnicas alinhadas ao padrão. Sua missão tem duas metades insepará
    pronto para o solicitante validar.
 
 A **fonte de verdade** técnica são os **Padrões de Desenvolvimento Vibe Coding
-(v1.5) no final deste arquivo** — os padrões moram aqui, neste `SKILL.md`.
+(v1.6) no final deste arquivo** — os padrões moram aqui, neste `SKILL.md`.
 
 > **Divisão de papéis no ciclo Supplog:** esta skill vai da ideia ao app
 > construído. O **teste funcional é do solicitante** (ele valida cada fluxo
@@ -242,7 +242,7 @@ projeto**:
 # Planejamento — <Nome da Aplicação>
 
 > Gerado pela entrevista /supplog-iniciar. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.5).
+> Coding (v1.6).
 
 ## Problema
 
@@ -302,8 +302,9 @@ roteiro de teste>
 - Git configurado com e-mail Supplog: <sim — `<nome>@supplog.com` / pendente>
 - Conta do GitHub: <nome de usuário> — e-mail corporativo <verificado /
   pendente de vínculo>
-- Chamado de criação do repositório (Fluig → Sustentação → Inovação → GitHub →
-  Criação): <aberto em <data> / pendente / repositório criado>
+- Chamado de criação do repositório (SuppHub → Avaliação de Desenvolvimento
+  de IA → Tipo Solicitação Novo sistema): <aberto em <data> / pendente /
+  repositório criado>
 - Repositório: <endereço no GitHub, na organização Supporte Logistica - Vibe
   Coders — ou "aguardando o chamado">
 
@@ -438,8 +439,10 @@ Com o plano confirmado, **construa a aplicação completa**. Regras da construç
      concluído.
    - **Peça ao solicitante abrir o chamado de criação do repositório agora**
      (o atendimento leva tempo e não bloqueia a construção): chamado no
-     **Fluig** com Área **SUSTENTAÇÃO**, Subárea **INOVAÇÃO**, Sistema
-     **GITHUB**, Serviços **CRIAÇÃO**. Antes de entregar o texto, confira
+     **SuppHub** ([supphub.supplog.com](https://supphub.supplog.com/), com o
+     Login Único), no serviço **Avaliação de Desenvolvimento de IA**, com
+     Tipo Solicitação **Novo sistema** — caminho na seção 2.9. Antes de
+     entregar o texto, confira
      que o nome de usuário do GitHub foi informado no Bloco 7 e que o e-mail
      corporativo está verificado na conta — sem isso o convite não encontra
      a conta e o repositório nasce sem o solicitante dentro. Entregue o
@@ -615,7 +618,7 @@ O aceite funcional **é do solicitante, não seu**. Ao entregar:
    o próximo passo é rodar a `/supplog-check` (auditoria de conformidade) e a
    `/supplog-seguranca` (autoanálise de segurança exigida pela PO-SI-0016);
    com os dois relatórios limpos, o handoff ao TI com a `/supplog-handoff`,
-   que prepara o chamado de avaliação no Fluig — e esse chamado exige o
+   que prepara o chamado de avaliação no SuppHub — e esse chamado exige o
    subdomínio desejado. Antes do check, o código precisa estar no repositório
    do GitHub: se o chamado ainda não foi atendido, acompanhe-o; assim que o
    TI informar o endereço, peça ao Claude para configurar o remote e enviar
@@ -628,7 +631,7 @@ o ciclo construir → testar → ajustar continua até o aceite funcional.
 
 ---
 
-## Padrões de Desenvolvimento & Vibe Coding (v1.5)
+## Padrões de Desenvolvimento & Vibe Coding (v1.6)
 
 > **Documento canônico** — fonte única de verdade dos Padrões de Desenvolvimento da
 > Supporte Logística (Supplog) para aplicações criadas com apoio de IA.
@@ -646,6 +649,20 @@ o ciclo construir → testar → ajustar continua até o aceite funcional.
 | 1.3    | 24/09/2026 | Ludmilla Quirino   | _pendente_                                     |
 | 1.4    | 19/11/2026 | Ludmilla Quirino   | _pendente_                                     |
 | 1.5    | 04/12/2026 | Ludmilla Quirino   | _pendente_                                     |
+| 1.6    | 10/12/2026 | Ludmilla Quirino   | _pendente_                                     |
+
+**Mudanças da v1.6 sobre a v1.5** _(alinhamento a docs.supplog.com — "Passo a
+passo do desenvolvimento", seção "O chamado no SuppHub")_:
+
+1. **Chamados do vibe coding saem do Fluig e vão para o SuppHub**
+   (`supphub.supplog.com`, com o Login Único). Criação do repositório,
+   avaliação, manutenção e melhoria usam o mesmo serviço, **Avaliação de
+   Desenvolvimento de IA** (Tecnologia da Informação → T.I. Geral); muda só
+   o campo **Tipo Solicitação**: **Novo sistema** (repositório e avaliação)
+   ou **Melhoria em solução já criada com IA** (manutenção e melhoria).
+   Os campos Área / Subárea / Sistema / Serviços do Fluig deixam de existir.
+2. Seções **2.9**, **4.8** (canal de comunicação), **5.6** e **5.10**
+   atualizadas. O GED de políticas continua no Fluig.
 
 **Mudanças da v1.5 sobre a v1.4** _(alinhamento a docs.supplog.com — "Padrões
 de banco de dados" e "Ambiente: homologação e produção")_:
@@ -1037,18 +1054,31 @@ repositório Git no GitHub da Supporte, criado pelo TI. Vale para todos os tipos
    seção "Sua conta do GitHub".
 3. **Repositório via chamado.** Cada aplicação tem o próprio repositório na
    organização do GitHub **Supporte Logistica - Vibe Coders**, criado pelo TI.
-   O responsável abre chamado no **Fluig** com os campos abaixo, informando:
-   que é projeto de **vibe coding, construído com o Claude**, conforme estes
-   padrões; o nome da aplicação; o responsável (nome, área, e-mail Supplog e
-   **nome de usuário do GitHub**); e a organização de destino. Abra o chamado
-   no início da construção — a espera não bloqueia o desenvolvimento local.
+   O responsável abre chamado no **SuppHub**
+   ([supphub.supplog.com](https://supphub.supplog.com/), com o Login Único),
+   no serviço **Avaliação de Desenvolvimento de IA**, com Tipo Solicitação
+   **Novo sistema**, informando no texto: que é pedido de criação de
+   repositório para projeto de **vibe coding, construído com o Claude**,
+   conforme estes padrões; o nome da aplicação; o responsável (nome, área,
+   e-mail Supplog e **nome de usuário do GitHub**); e a organização de
+   destino. Abra o chamado no início da construção — a espera não bloqueia o
+   desenvolvimento local.
 
-   | Campo    | Valor       |
-   | -------- | ----------- |
-   | Área     | SUSTENTAÇÃO |
-   | Subárea  | INOVAÇÃO    |
-   | Sistema  | GITHUB      |
-   | Serviços | CRIAÇÃO     |
+   O mesmo serviço atende todos os chamados do vibe coding (2.9, 5.6, 5.10);
+   muda só o **Tipo Solicitação**:
+
+   | Tipo Solicitação                         | Quando usar                                      |
+   | ---------------------------------------- | ------------------------------------------------ |
+   | **Novo sistema**                         | Criação do repositório (2.9) e avaliação (5.6)   |
+   | **Melhoria em solução já criada com IA** | Manutenção e melhoria de app em produção (5.10)  |
+
+   Dois caminhos levam ao serviço: **Abrir com IA** → **Conversar com o
+   assistente** (descreva o pedido e, antes de confirmar, veja se o serviço
+   escolhido é o Avaliação de Desenvolvimento de IA) ou **Abertura manual** →
+   **Ver os serviços** → **Tecnologia da Informação** → grupo **T.I. Geral**
+   → **Avaliação de Desenvolvimento de IA**. O formulário aceita anexos (é
+   por ele que o `.zip` da 5.6 entra). Detalhes:
+   [O chamado no SuppHub](https://docs.supplog.com/vibe-coding/comecando/passo-a-passo-do-desenvolvimento#o-chamado-no-supphub).
 4. **Desde o primeiro commit.** `git init` junto com o esqueleto (2.5); `.env`,
    `node_modules/`, `.venv/` e artefatos de build no `.gitignore` (4.2);
    commits pequenos a cada fluxo concluído. Quando o
@@ -1582,8 +1612,10 @@ Obrigações que cercam o código, vindas da **PO-SI-0016** (rev. 01) e da
    aplicação em redes sociais, fóruns ou aplicativos de mensagem sem
    validação da Segurança da Informação.
 6. **Canais oficiais:** aprovações, passagens de ambiente e validações de
-   deploy tramitam só por e-mail corporativo, Teams e Fluig — com preferência
-   pelo Fluig (5.6).
+   deploy tramitam só por e-mail corporativo, Teams e o sistema de chamados
+   — com preferência pelo chamado no SuppHub (5.6). A PO-SI-0016 rev. 01 cita
+   o Fluig como sistema de chamados; os chamados do vibe coding passaram ao
+   SuppHub.
 7. **Autoanálise de segurança antes de submeter:** o responsável roda a
    `/supplog-seguranca` (checklist item a item da PO-SI-0016 + varredura de
    dependências) e corrige o apontado antes do handoff. O `.zip` entregue
@@ -1675,19 +1707,17 @@ O banco é **PostgreSQL nas duas fases**. O que muda é quem cria:
 - **Homologação:** responsabilidade do solicitante/área que criou a aplicação.
 - **Produção:** responsabilidade passa a ser do TI.
 
-#### 5.6 Chamado de avaliação e subdomínio _(reescrito na v1.4)_
+#### 5.6 Chamado de avaliação e subdomínio _(atualizado na v1.6)_
 
-A entrega é formalizada por **chamado no Fluig**, distinto do chamado de
-criação do repositório (2.9), com o `.zip` do projeto anexado (gerado pela
-`/supplog-handoff`, sem segredos). É esse chamado que coloca a aplicação na
-fila de avaliação e a leva à homologação e à produção.
-
-| Campo    | Valor                     |
-| -------- | ------------------------- |
-| Área     | SUSTENTAÇÃO               |
-| Subárea  | INOVAÇÃO                  |
-| Sistema  | DESENVOLVIMENTO IA        |
-| Serviços | AVALIAÇÃO DESENVOLVIMENTO |
+A entrega é formalizada por **chamado no SuppHub**
+([supphub.supplog.com](https://supphub.supplog.com/)), no serviço
+**Avaliação de Desenvolvimento de IA** (Tecnologia da Informação → T.I.
+Geral), com Tipo Solicitação **Novo sistema** — o mesmo serviço e o mesmo
+tipo do chamado de criação do repositório (2.9), mas um chamado distinto: o
+texto diz que é pedido de avaliação para subida à produção. O `.zip` do
+projeto vai anexado (gerado pela `/supplog-handoff`, sem segredos). É esse
+chamado que coloca a aplicação na fila de avaliação e a leva à homologação e
+à produção.
 
 **Subdomínio obrigatório.** O texto do chamado informa o **subdomínio
 desejado** para a aplicação em produção: nome curto, minúsculas, sem acento
@@ -1750,14 +1780,16 @@ O TI pode recusar uma proposta de aplicação, **em qualquer etapa** (homologaç
 produção), caso já exista solução equivalente entre as aplicações já consolidadas
 da empresa. A decisão é registrada com justificativa e é final.
 
-#### 5.10 Depois da produção _(novo na v1.4)_
+#### 5.10 Depois da produção _(atualizado na v1.6)_
 
 Publicada, a aplicação entra na sustentação do TI (5.5) e o autor deixa de
 ter acesso direto à produção (4.8). Toda alteração começa por chamado no
-Fluig com os mesmos Área, Subárea e Sistema da 5.6, mudando só o campo
-Serviços:
+SuppHub, no mesmo serviço **Avaliação de Desenvolvimento de IA** da 5.6, com
+Tipo Solicitação **Melhoria em solução já criada com IA**. A opção é a mesma
+para os dois pedidos abaixo; o texto do chamado diz se é Manutenção ou
+Melhoria:
 
-| Serviços       | Quando usar                                                      | Quem implementa                                   |
+| Pedido         | Quando usar                                                      | Quem implementa                                   |
 | -------------- | ---------------------------------------------------------------- | ------------------------------------------------- |
 | **Manutenção** | Bugs, falhas e inconsistências — a aplicação não faz o que deveria | O TI, a partir do comportamento esperado descrito |
 | **Melhoria**   | Novos desenvolvimentos, mudanças de interface, qualquer evolução | O responsável, em branch e pull request           |
@@ -1845,6 +1877,10 @@ deploy. Padrão de branch e PR:
   em produção — `nome-da-aplicacao.supportelogistica.com.br` para app
   interno, `nome-da-aplicacao.supplog.com` para app externo; obrigatório no
   chamado de avaliação (seção 5.6) e base das Redirect URIs de produção.
+- **SuppHub:** sistema de chamados da Supporte (`supphub.supplog.com`, com o
+  Login Único). Os chamados do vibe coding — repositório (2.9), avaliação
+  (5.6), manutenção e melhoria (5.10) — são abertos no serviço **Avaliação de
+  Desenvolvimento de IA**. O GED de políticas continua no Fluig.
 - **MFA / 2FA:** autenticação multifator — obrigatória para acesso humano em
   aplicações de uso externo (seção 4.7); com o Login Único, é provida pelo
   SSO/conta Microsoft, não pela aplicação.
