@@ -11,7 +11,7 @@ precisa saber — em português claro — o que está conforme, o que não está
 pedir ao Claude para corrigir.
 
 A **fonte de verdade** desta auditoria é a **referência embutida no final deste
-arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.6), derivados do
+arquivo** — os Padrões de Desenvolvimento Vibe Coding (v1.7), derivados do
 documento canônico em `skills/supplog-iniciar/SKILL.md` do repositório
 de skills da Supplog. **Audite contra ela, item a item** — não de memória.
 
@@ -96,10 +96,11 @@ interface não audita XSS). Cobertura por área:
 | Identidade visual      | 2.8              | apps com UI: tokens/fontes/logo/favicon do [brand](https://github.com/supportelogistica/brand); cores chumbo/laranja/branco; Lucide; zero emojis (automações sem tela: Não se aplica) |
 | Versionamento          | 2.9              | `.git/` presente; remote na organização do GitHub Supporte Logistica - Vibe Coders ou chamado de criação registrado no README/PLANEJAMENTO (com nome de usuário do GitHub); `user.email` e autores dos commits com `@supplog.com` (e-mail pessoal: Não conforme); `.env` fora do histórico; nada relevante fora do commit; README com o endereço do repositório. Sem repositório → correção: "Peça ao Claude: 'configure o Git deste projeto com meu e-mail Supplog, faça o primeiro commit sem o .env e me dê o texto do chamado no SuppHub, serviço Avaliação de Desenvolvimento de IA, Tipo Solicitação Novo sistema (criação de repositório para projeto de vibe coding com o Claude, repositório na organização Supporte Logistica - Vibe Coders, com meu nome de usuário do GitHub)'" |
 | Dados                  | 3.1–3.7          | nomenclatura de tabelas/colunas; PK `generated always as identity` (sem uuid); CriadoEm/AtualizadoEm `timestamp`; booleanos; sem ORM; SQL puro parametrizado pelo driver PostgreSQL (`psycopg` / `pg`); scripts_criacao.sql com `SET client_encoding = 'UTF8'`; seed |
-| Segurança              | 4.1, 4.2, 4.5    | validação rigorosa no back-end; OWASP Top 10 e API Top 10 (sem injeção/XSS/BOLA); SQL param.; escape; erros sem stack; logs/auditoria com usuário e IP; upload; logout real; timeout 15–30 min (ou 2–5 em alto risco: financeiro, RH, LGPD, admin); certificados fora de público; .env; .env.example; sem hardcode; deps de IA conferidas; sem links externos/badges/rastreadores; criptografia trânsito/repouso; anonimização; classificação dos dados (pessoal/sensível/confidencial) registrada no PLANEJAMENTO/README (fonte: PO-SI-0016). Varredura de CVEs e checklist completa da política: `/supplog-seguranca` |
+| Segurança              | 4.1, 4.2, 4.5    | validação rigorosa no back-end; OWASP Top 10 e API Top 10 (sem injeção/XSS/BOLA); SQL param.; escape; erros sem stack; logs/auditoria com usuário e IP; upload; logout real no servidor (sessão e tempos: área "Sessão e risco"); certificados fora de público; .env; .env.example; sem hardcode; deps de IA conferidas; sem links externos/badges/rastreadores; criptografia trânsito/repouso; anonimização; classificação dos dados (pessoal/sensível/confidencial) registrada no PLANEJAMENTO/README (fonte: PO-SI-0016). Varredura de CVEs e checklist completa da política: `/supplog-seguranca` |
 | Governança             | 4.8              | README/PLANEJAMENTO registram o status do Termo de Ciência e Responsabilidade (FO-SI-0025) e nenhum arquivo de deploy/config aponta para hospedagem externa (`vercel.json`, `netlify.toml`, `render.yaml`, Supabase, GitHub Pages, workflow de deploy para fora) — presença: Não conforme; `RELATORIO-SEGURANCA.md` existe (ausente: Parcial — "rode a `/supplog-seguranca`") |
 | Controle de acessos    | 4.3              | contas nominais (sem genéricas nem usuário "coringa" que contorne o SSO); RBAC no banco do app chaveado por `sub` quando há papéis ou dado sensível; conexão DB com privilégio mínimo                                           |
 | Login Único (SSO)      | 4.4              | app com login usa o SSO (sem tela/tabela/coluna de senha própria); rotas `/entrar`, `/entrar/callback`, `/entrar/sair`; biblioteca OIDC (Authlib / openid-client / jose), nada à mão; endpoints via discovery (sem path hardcoded); PKCE S256 + `state` + `nonce`; `id_token` validado via JWKS (`iss`, `aud`, `exp`, `nonce`); middleware de bloqueio total ou botão oficial "Entrar com Supplog SSO"; cookie httpOnly/SameSite=Lax/Secure em prod; refresh rotativo com `invalid_grant` → `/entrar`; `sub` como chave (não e-mail); `tipo == INTERNO` no servidor quando só internos; logout no `end_session_endpoint` com `id_token_hint`; `SSO_ISSUER/CLIENT_ID/CLIENT_SECRET/APP_URL` no `.env.example`; secret ausente do repo; destino pós-login saneado (anti open-redirect) |
+| Sessão e risco         | 4.9              | **só app com login.** Classificação de risco (comum / alto risco, com o critério do 11.4.2) registrada no PLANEJAMENTO/README — ausente: Parcial; incoerente com os dados e funções do app (ex.: trata folha de pagamento e está como comum): Não conforme. Expiração decidida **no servidor** (login e último uso guardados na sessão, conferidos a cada requisição) — timeout só no front-end (`setTimeout`/`localStorage` sem verificação no servidor): Não conforme. Tempos dentro da tabela: 30 min sem uso e 12 h no máximo; alto risco 5 min e 8 h — acima: Não conforme; sem duração máxima: Não conforme. Polling, atualização automática de painel, verificação de sessão ou renovação de token atualizando o último uso: Não conforme. Ao expirar: sessão destruída no servidor, tokens descartados, retorno preservado (`?destino=`), ação enviada depois da expiração não executada. Aviso 2 min antes: obrigatório em alto risco (ausente: Não conforme), recomendado em comum (ausente: Conforme, com sugestão). "Lembrar-me"/"manter conectado": Não conforme em alto risco; em comum, Parcial ("não implementar"). Cada ação crítica (aprovação, transação financeira, alteração salarial ou de pagamento, exportação em massa de dado pessoal/confidencial, gestão de usuários e permissões) confere no servidor a confirmação de identidade (≤ 5 min), reautentica com `prompt=login` e compara o `auth_time` com o instante do pedido — ausente: Não conforme. Alto risco: trilha de auditoria, criptografia e revisão semestral de acessos registrada (11.4.8). Campo "alto risco" do cadastro no SSO: Não verificável — pedir que o solicitante confira em "Minhas aplicações" |
 | Login próprio (exceção)| 4.4.1            | **só se existir** login com senha no app: exige autorização registrada no PLANEJAMENTO/README (sem ela: Não conforme em 4.4 — correção: "rode a `/supplog-sso` para migrar ao Login Único"); hash bcrypt/argon2; senha mín. 14 com 4 categorias; bloqueio dicionário/padrões/termos da org; histórico das últimas 5; checagem de vazamento; rotação 90d (elevados); bloqueio ≥ 15 min após 5 tentativas; msgs genéricas; recuperação por token (apps só com SSO: Não se aplica) |
 | Higiene LGPD           | 4.6              | as 9 regras: inventário, back-end obrigatório, acesso restrito, seed fictício, nada em URL, logs, minimização, fonte DW, retenção e descarte documentados (dado pessoal sem prazo: Não conforme)                                 |
 | App externo            | 4.7              | MFA via Login Único (sem MFA próprio; "Quem pode entrar" inclui externos); TLS 1.2+; rate limiting; CSP/HSTS/X-Frame-Options; CSRF; cert AC confiável; sem admin/debug públicos; herança 4.1/4.3/4.4 (apps internos: Não se aplica) |
@@ -114,7 +115,15 @@ Component`, dados pessoais em `seed.sql`, segredos hardcoded etc.). Para o Login
 `openid-configuration`, `end_session`/`id_token_hint`, `invalid_grant`,
 `SSO_CLIENT_SECRET` (só pode aparecer em `.env.example` e na leitura de env), e
 sinais de login próprio indevido: `bcrypt`, `argon2`, `password`/`Senha`,
-`SenhaHash`, formulário com `type="password"`. Atribua um status:
+`SenhaHash`, formulário com `type="password"`. Para sessão e risco (4.9),
+busque onde a expiração é decidida (`PERMANENT_SESSION_LIFETIME`, `maxAge`,
+`expires`, campos de último uso/login na sessão, middleware) e compare os
+valores com a tabela; temporizadores no front (`setTimeout`, `setInterval`,
+`localStorage`, bibliotecas de "idle") sem contrapartida no servidor;
+requisições automáticas (`setInterval` + `fetch`, polling, `refetchInterval`)
+e se o middleware as distingue do uso real; `lembrar`, `remember`, `manter
+conectado`; e, nas rotas de ação crítica, `auth_time` e `prompt` — a
+ausência dos dois num app com ação crítica é Não conforme. Atribua um status:
 
 Use sempre estes rótulos em texto (sem emojis, sem símbolos):
 
@@ -135,7 +144,7 @@ críticos). Se já existir um relatório anterior, sobrescreva.
 # Relatório de Conformidade — <Nome do Projeto>
 
 > Gerado por /supplog-check em <data>. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.6). Auditoria estática, read-only — nenhum arquivo do projeto foi
+> Coding (v1.7). Auditoria estática, read-only — nenhum arquivo do projeto foi
 > alterado. A seção LGPD verifica higiene técnica, não conformidade jurídica.
 > A autoanálise de segurança da PO-SI-0016 é da /supplog-seguranca. A
 > aprovação final para produção é do TI.
@@ -190,7 +199,7 @@ separada do solicitante com o Claude, guiada pelo relatório.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.6) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.7) — referência embutida
 
 _(Fonte de verdade da auditoria. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md` — cite estes números no
@@ -346,10 +355,9 @@ vive em repositório Git no GitHub da Supporte, criado pelo TI.
   **usuário (`sub`) e IP**; não logar confidencial/senha em texto claro.
 - Upload: validar o **tipo real** do arquivo (não só a extensão) e limitar
   tamanho.
-- Sessão: logout invalida a sessão no servidor (e no SSO, 4.4); timeout por
-  inatividade 15–30 min, ou 2–5 min em **alto risco** (dado financeiro, RH,
-  LGPD ou acesso administrativo). "Lembrar-me" próprio: proibido em alto
-  risco; com Login Único, não se implementa.
+- Sessão: controlada no servidor; logout invalida a sessão no servidor
+  (PO-SI-0016, 11.1.9) e no SSO (4.4). Expiração, duração máxima, "Lembrar-me"
+  e ações críticas: seção 4.9.
 - Certificados (`.pfx`, `.pem`, `.crt`, `.enc`) fora de diretórios públicos.
 
 ### 4.2 Variáveis de ambiente e segredos
@@ -387,7 +395,8 @@ usuários**. Automação sem tela e estático público: Não se aplica.
 
 - **Cadastro** (feito pelo responsável em supplog.com → Minhas aplicações):
   `client_id`; tipo confidencial (com back-end); "Quem pode entrar"
-  (internos/externos/ambos); Redirect URIs byte a byte —
+  (internos/externos/ambos); campo "alto risco" conforme a classificação
+  (4.9); Redirect URIs byte a byte —
   `<SSO_APP_URL>/entrar/callback` e `<SSO_APP_URL>/` por ambiente (`https` fora
   de localhost). Verificar que o README registra `client_id`, modo e URIs
   (**nunca** o secret).
@@ -415,7 +424,10 @@ usuários**. Automação sem tela e estático público: Não se aplica.
   cifrado ou server-side; tokens nunca expostos ao front. Access token de 10 min
   renovado com refresh **rotativo** (guardar sempre o último); `invalid_grant`
   → limpa sessão e volta a `/entrar` sem erro na tela; renovações concorrentes
-  serializadas.
+  serializadas. Renovar token não conta como uso (4.9).
+- **Reautenticação:** `prompt=login` na autorização força nova confirmação
+  de identidade; o `id_token` traz o claim `auth_time`, conferido antes de
+  ação crítica (4.9).
 - **Identidade:** `sub` como chave do usuário (tabela `USUARIO.SsoSub` única;
   e-mail como chave ou coluna de senha: Não conforme). `tipo == INTERNO` validado no
   servidor quando só internos entram (403 caso contrário).
@@ -429,7 +441,7 @@ usuários**. Automação sem tela e estático público: Não se aplica.
 ### 4.4.1 Login próprio (exceção)
 
 Login com senha no próprio app **não é permitido** em aplicação nova. Só como
-exceção autorizada pela Segurança da Informação/TI, **registrada no
+exceção aprovada pela Segurança da Informação (PO-SI-0016, 11.2.1), **registrada no
 `PLANEJAMENTO.md`/README** — sem esse registro, login próprio é Não conforme na 4.4.
 Quando autorizado, auditar:
 
@@ -445,7 +457,8 @@ Quando autorizado, auditar:
 - Mensagens de login genéricas; recuperação não revela se a conta existe.
 - Recuperação só via link com token de uso único e expiração 15–30 min — proibido
   enviar senha em texto claro por e-mail/SMS.
-- Logout e timeout conforme 4.1.
+- Logout conforme 4.1; sessão e classificação de risco conforme 4.9.
+  "Lembrar-me" só existe aqui (aplicação sem SSO) e é proibido em alto risco.
 
 ### 4.5 Classificação e proteção de dados
 
@@ -491,8 +504,9 @@ Além de 4.1–4.6, quando o app é externo:
 - Headers CSP, HSTS, X-Frame-Options; CSRF com tokens.
 - Certificados de AC confiável (sem autoassinado em prod).
 - Sem painéis admin/debug públicos; só portas necessárias.
-- Herda contas nominais e privilégio mínimo no DB (4.3), Login Único com `tipo`
-  validado no servidor (4.4) e timeout (4.1).
+- Herda (PO-SI-0016, 11.3.8) contas nominais e privilégio mínimo no DB (4.3),
+  Login Único com `tipo` validado no servidor (4.4) e sessão, ações críticas
+  e classificação de risco (4.9).
 
 ### 4.8 Governança do desenvolvimento seguro
 
@@ -503,6 +517,73 @@ ambientes do TI: arquivo de deploy para Vercel, Netlify, Render, Supabase,
 GitHub Pages ou similar no projeto é Não conforme. Código só no repositório
 oficial. Autoanálise de segurança: `RELATORIO-SEGURANCA.md` presente
 (ausente: Parcial). Deploy vedado com vulnerabilidade Alta/Crítica.
+
+### 4.9 Sessão, ações críticas e classificação de risco
+
+Tradução dos itens 11.2 e 11.4 da PO-SI-0016. Vale para toda aplicação com
+login; as externas herdam os mesmos controles (11.3.8). Sem login: Não se
+aplica.
+
+**Classificação de risco (11.4).** Alto risco = atende a **pelo menos um**
+critério do 11.4.2: (1) dados financeiros — pagamentos, faturamento,
+cobrança, contas bancárias, valores de fretes e contratos; (2) dados de RH ou
+departamento pessoal — folha, avaliações, dados funcionais, documentos de
+colaboradores; (3) dados pessoais sensíveis (LGPD) ou dados pessoais de
+clientes, parceiros ou colaboradores além da identificação do próprio usuário
+logado; (4) informações classificadas como confidenciais; (5) acesso
+administrativo — gestão de usuários e permissões, configuração de sistemas ou
+de infraestrutura. **Na dúvida, alto risco.** Registrada no
+`PLANEJAMENTO.md`/README e no campo "alto risco" do cadastro no SSO. Sem
+registro, audite os tempos pela classificação que os dados e funções do app
+indicam e aponte a falta.
+
+**Tempos (tabela do 11.2.4)** — limites máximos; acima deles é Não conforme:
+
+| Controle                                        | Aplicação comum              | Alto risco                                         |
+| ----------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| Expiração sem uso                               | 30 minutos                   | 5 minutos                                          |
+| Duração máxima, contada do login                | 12 horas                     | 8 horas                                            |
+| Aviso de expiração                              | recomendado, 2 minutos antes | **obrigatório**, 2 minutos antes                   |
+| "Lembrar-me"                                    | não implementar              | **proibido**                                       |
+| Confirmação de identidade no login              | pelo Login Único             | o SSO pede a confirmação à Microsoft em todo login |
+| Confirmação de identidade antes de ação crítica | no máximo 5 minutos antes    | no máximo 5 minutos antes                          |
+
+**Regras da sessão:**
+
+1. Login pelo SSO corporativo (11.2.1); login próprio só com exceção
+   aprovada pela SI (4.4.1).
+2. Sessão controlada **no servidor** (11.2.3): ele guarda login e último uso
+   e decide a expiração a cada requisição. Contador só no navegador não vale
+   — o JavaScript serve apenas para mostrar o aviso. Logout invalida a
+   sessão no servidor (11.1.9) e no SSO.
+3. Uso é ação do usuário que gera requisição ao servidor (11.2.5). Polling,
+   atualização automática de painel, verificação de sessão e renovação de
+   token **não** reiniciam a contagem.
+4. A duração máxima conta do login e não é reiniciada pelo uso (11.2.6).
+5. Aviso 2 minutos antes, com o tempo restante vindo de rota que não renova
+   a sessão.
+6. Ao expirar (11.2.7): encerrar a sessão no servidor e descartar os tokens;
+   redirecionar ao SSO preservando a página de retorno (API: `401`); **não
+   executar** a ação enviada depois da expiração.
+7. "Lembrar-me" (12.6): não implementar; proibido em alto risco. Só faz
+   sentido em aplicação sem SSO (exceção 4.4.1).
+
+**Ações críticas (11.2.8 e 11.2.9):** aprovação, transação financeira,
+alteração salarial ou de pagamento, exportação em massa de dados pessoais ou
+confidenciais, gestão de usuários e permissões. Antes de executar, o servidor
+confere a última confirmação de identidade; com mais de 5 minutos, manda a
+pessoa ao SSO com `prompt=login` e, no retorno, confere que o `auth_time` do
+`id_token` é posterior ao pedido. Sem essa conferência, a ação não pode ser
+executada — confirmação só na tela não conta.
+
+**Controles extras do alto risco (11.4.8):** trilha de auditoria (quem, o
+quê, quando, IP), criptografia em trânsito e em repouso, revisão semestral de
+acessos (responsável registrado; app permite listar usuários e perfis) e
+análise da Segurança da Informação.
+
+**Não conforme, sempre:** timeout só no front-end; polling renovando a
+sessão; tempos acima da tabela; ação crítica sem conferência do `auth_time`;
+"Lembrar-me" em aplicação de alto risco.
 
 ### 5.1–5.4 Ambiente (o que a auditoria estática cobre)
 

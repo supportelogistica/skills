@@ -6,7 +6,7 @@ description: "Autoanálise de segurança da PO-SI-0016: checa o projeto contra a
 # /supplog-seguranca — Autoanálise de segurança (PO-SI-0016)
 
 Você faz a **autoanálise de segurança** que a PO-SI-0016 (Política de
-Desenvolvimento Seguro, rev. 01) exige do responsável pela aplicação antes de
+Desenvolvimento Seguro, revisão vigente) exige do responsável pela aplicação antes de
 submeter o código à avaliação — item 6.1 da política, seção 4.8 do padrão. O
 **solicitante** conhece o negócio, mas **não precisa dominar segurança**: ele
 precisa sair daqui sabendo, em português claro, o que a Segurança da
@@ -60,9 +60,9 @@ item a item**, não de memória. As políticas completas moram no GED (FLUIG).
 | Severidade   | Quando                                                                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Crítico      | Explorável agora e expõe dado ou acesso: injeção, segredo commitado, login contornável, BOLA em dado pessoal/sensível, CVE crítica em dependência, senha em texto puro |
-| Alto         | XSS, falta de validação no back-end, dado sensível sem RBAC, log de senha/dado pessoal, CVE alta, HTTP em texto claro em app externo, hospedagem externa             |
-| Médio        | Timeout ausente ou fora da faixa, erro detalhado na tela, headers de segurança ausentes (externo), log sem usuário/IP, upload sem tipo real, "Lembrar-me" indevido   |
-| Baixo        | Classificação de dados ou retenção não documentada, link externo/badge, dependência sem manutenção mas sem CVE, termo não registrado                                 |
+| Alto         | XSS, falta de validação no back-end, dado sensível sem RBAC, log de senha/dado pessoal, CVE alta, HTTP em texto claro em app externo, hospedagem externa, ação crítica sem conferência do `auth_time`, "Lembrar-me" em alto risco; em aplicação de **alto risco**: timeout só no front-end, polling renovando a sessão, tempos acima da tabela, sem duração máxima |
+| Médio        | Em aplicação **comum**: timeout só no front-end, polling renovando a sessão, tempos acima da tabela, sem duração máxima, "Lembrar-me"; em qualquer uma: ação executada depois da expiração, tokens não descartados ao expirar, aviso de expiração ausente em alto risco, controle do 11.4.8 ausente, erro detalhado na tela, headers de segurança ausentes (externo), log sem usuário/IP, upload sem tipo real |
+| Baixo        | Classificação de risco, classificação de dados ou retenção não documentada, link externo/badge, dependência sem manutenção mas sem CVE, termo não registrado                                 |
 | Info         | Boa prática recomendada, sem exigência da política                                                                                                                  |
 
 Rótulos de status, sempre em texto: `Conforme`, `Não conforme`, `Parcial`,
@@ -91,10 +91,30 @@ Explore o projeto e registre, **por evidência**:
 - **Hospedagem e deploy:** `vercel.json`, `netlify.toml`, `render.yaml`,
   `Procfile`, `fly.toml`, `firebase.json`, config de Supabase, workflow de
   deploy em `.github/workflows/`, `gh-pages`, URL de app publicada no README.
-- **Nível de risco da aplicação (PO-SI-0016, 11.2.3):** **alto risco** quando
-  processa dado financeiro, de RH, dado protegido pela LGPD ou acesso
-  administrativo; senão, baixo/moderado. O nível decide timeout (2–5 min
-  contra 15–30 min) e proíbe "Lembrar-me".
+- **Sessão:** onde a expiração é decidida (servidor ou só JavaScript), os
+  tempos configurados, requisições automáticas (polling, atualização de
+  painel, verificação de sessão), "Lembrar-me" e as rotas de **ação crítica**
+  (aprovação, transação financeira, alteração salarial ou de pagamento,
+  exportação em massa de dado pessoal ou confidencial, gestão de usuários e
+  permissões).
+- **Classificação de risco (PO-SI-0016, 11.4):** **alto risco** quando a
+  aplicação atende a **pelo menos um** critério do 11.4.2 — (1) dados
+  financeiros: pagamentos, faturamento, cobrança, contas bancárias, valores
+  de fretes e contratos; (2) dados de RH ou departamento pessoal: folha,
+  avaliações, dados funcionais, documentos de colaboradores; (3) dados
+  pessoais sensíveis (LGPD) ou dados pessoais de clientes, parceiros ou
+  colaboradores além da identificação do próprio usuário logado; (4)
+  informações classificadas como confidenciais; (5) acesso administrativo:
+  gestão de usuários e permissões, configuração de sistemas ou de
+  infraestrutura. Senão, **comum**. **Na dúvida, alto risco.** Classifique
+  **você**, pelo inventário do Passo 2 e pelas funções do app, e compare com
+  o que o `PLANEJAMENTO.md`/README declaram: sem registro → Baixo;
+  declarada "comum" com critério atendido → aponte como Não conforme e
+  avalie todo o bloco de sessão **como alto risco**. Pergunte ao solicitante
+  se o campo "alto risco" do cadastro no SSO foi marcado (`Não verificável`
+  no código). A classificação decide os tempos de sessão (5 min/8 h contra
+  30 min/12 h), o aviso obrigatório, a proibição de "Lembrar-me" e os
+  controles do 11.4.8.
 
 ### Passo 2 — Classificação da informação e LGPD
 
@@ -129,7 +149,8 @@ Depois avalie, com base no inventário e no `PLANEJAMENTO.md`:
 Verifique cada item da referência embutida que se aplica ao tipo. Procure
 **evidência concreta** — busque padrões no código antes de concluir. Blocos:
 
-- **A. Entradas e injeção (11.1.1, 11.1.2, 11.4.2):** validação no back-end
+- **A. Entradas e injeção (11.1.1, 11.1.2 e consultas parametrizadas do
+  11.1):** validação no back-end
   de tamanho/tipo/sintaxe/regra para cada rota que recebe dado; SQL
   parametrizado (busque concatenação e f-strings em strings SQL, `format(`,
   `+ nome +`, template literal com `${}` em query); comando de sistema com
@@ -137,20 +158,52 @@ Verifique cada item da referência embutida que se aplica ao tipo. Procure
   escape de output (busque `|safe`, `Markup(`, `dangerouslySetInnerHTML`,
   `autoescape=False`, `innerHTML =`); BOLA — toda rota que recebe `id`
   confere se o registro pertence ao usuário/perfil.
-- **B. Autenticação, sessão e acessos (11.1.3, 11.1.7–11.1.8, 11.2, 12):**
+- **B. Autenticação e acessos (11.1.3, 11.1.7–11.1.8, 11.2.1, 12):**
   Login Único conforme 4.4 do padrão (`/supplog-check` detalha; aqui confirme
   que não há contorno: rota protegida sem middleware, usuário genérico no
-  seed, token fixo); login próprio só com exceção registrada e cumprindo
-  11.1.7–11.1.8 e 12.1–12.5; RBAC para tela/relatório com dado restrito;
-  logout invalida no servidor; timeout conforme o nível de risco;
-  "Lembrar-me" (12.6); conexão com o banco sem admin/root (11.2.4).
+  seed, token fixo); login próprio só com exceção aprovada pela SI e
+  registrada (11.2.1), cumprindo 11.1.7–11.1.8 e 12.1–12.5; RBAC para
+  tela/relatório com dado restrito; conexão com o banco sem admin/root.
+- **J. Sessão, ações críticas e risco (11.1.9, 11.2.3–11.2.9, 11.4, 12.6):**
+  só com login. Verifique, pela classificação do Passo 1:
+  - **Sessão no servidor (11.2.3):** o servidor guarda login e último uso e
+    decide a expiração a cada requisição. Busque `setTimeout`, `setInterval`,
+    `localStorage`, bibliotecas de "idle" no front e confira se existe a
+    verificação correspondente no back-end — **timeout só no front-end** é
+    Não conforme. Logout invalida a sessão no servidor (11.1.9).
+  - **Tempos (11.2.4):** sem uso ≤ 30 min e duração máxima ≤ 12 h (comum);
+    ≤ 5 min e ≤ 8 h (alto risco). Busque `PERMANENT_SESSION_LIFETIME`,
+    `maxAge`, `expires`, constantes de tempo. **Acima da tabela** ou sem
+    duração máxima: Não conforme. Aviso 2 min antes: obrigatório em alto
+    risco.
+  - **Uso (11.2.5) e duração máxima (11.2.6):** localize toda requisição
+    automática (`setInterval` + `fetch`, `refetchInterval`, polling,
+    atualização de painel, rota de verificação de sessão, renovação de
+    token) e confira que o middleware **não** atualiza o último uso nelas —
+    **polling renovando a sessão** é Não conforme. A duração máxima conta do
+    login e nada a reinicia.
+  - **Ao expirar (11.2.7):** sessão destruída no servidor, tokens
+    descartados, redirecionamento ao SSO com a página de retorno, e a ação
+    enviada depois da expiração não é executada nem reenviada sozinha.
+  - **Ações críticas (11.2.8, 11.2.9):** em cada rota mapeada no Passo 1,
+    procure a conferência **no servidor** da última confirmação de
+    identidade (≤ 5 min), o redirecionamento com `prompt=login` e a
+    comparação do `auth_time` com o instante do pedido. Sem a conferência do
+    `auth_time` — ou com confirmação só na tela — Não conforme, Alto.
+  - **"Lembrar-me" (12.6):** busque `lembrar`, `remember`, `manter
+    conectado`, cookie de longa duração. Em alto risco: Não conforme, Alto.
+    Em comum: Não conforme, Médio ("não implementar").
+  - **Alto risco (11.4.8):** trilha de auditoria das ações, criptografia em
+    trânsito e em repouso, revisão semestral de acessos (responsável
+    registrado e listagem de usuários/perfis disponível) e análise da SI
+    (`Não verificável` — pergunte).
 - **C. Erros e logs (11.1.4, 11.1.5):** handler de erro genérico em produção
   (busque `debug=True`, `DEBUG = True`, stack trace renderizado); eventos
   registrados (login sucesso/falha, mudança de privilégio, acesso a dado
   sensível) **com usuário e IP**; nada de senha, token ou dado pessoal em
   texto claro no log (busque `print(` / `console.log(` de objetos de
   requisição, sessão ou usuário).
-- **D. Uploads e arquivos (11.1.6, 11.4.3):** tipo real (assinatura/MIME
+- **D. Uploads e arquivos (11.1.6 e certificados do 11.1):** tipo real (assinatura/MIME
   lido do conteúdo, não só extensão), tamanho máximo, nome saneado, gravação
   fora de pasta pública; certificados (`.pfx`, `.pem`, `.crt`, `.enc`) fora de
   `static/`, `public/` e do repositório.
@@ -175,7 +228,8 @@ Verifique cada item da referência embutida que se aplica ao tipo. Procure
   repouso quando guardado; dado pessoal fora de URL.
 - **H. Uso externo (11.3):** só se externo — MFA pelo Login Único, rate
   limiting, CSP/HSTS/X-Frame-Options, CSRF com token, certificado de AC,
-  sem painel admin/debug público, portas mínimas.
+  sem painel admin/debug público, portas mínimas. A aplicação externa herda
+  os controles internos (11.3.8): o bloco J vale inteiro.
 - **I. Governança (6.1, 7, 15):** Termo de Ciência e Responsabilidade
   (FO-SI-0025) assinado (`Não verificável` — pergunte e registre a resposta);
   nenhum arquivo ou URL de hospedagem externa (Passo 1) — presença: **Alto**,
@@ -210,14 +264,19 @@ pesam e o enquadramento LGPD.
 # Relatório de Segurança — <Nome do Projeto>
 
 > Gerado por /supplog-seguranca em <data>. Autoanálise de segurança do
-> responsável, exigida pela PO-SI-0016 (rev. 01) antes da submissão ao TI.
+> responsável, exigida pela PO-SI-0016 antes da submissão ao TI.
 > Análise estática, somente leitura. Não substitui a avaliação da Segurança da
 > Informação nem é parecer jurídico sobre a LGPD.
 
 ## Resumo
 
-- Tipo/stack: <...>; escopo: <interno | externo>; nível de risco: <alto |
-  baixo/moderado — por quê>
+- Tipo/stack: <...>; escopo: <interno | externo>
+- Classificação de risco (PO-SI-0016, 11.4): <alto risco — critério(s) do
+  11.4.2: ... | comum>; declarada no PLANEJAMENTO/README: <igual | diferente
+  | ausente>; campo "alto risco" no cadastro do SSO: <marcado | não marcado |
+  não confirmado>
+- Sessão: <sem uso X min · máximo Y h · decidida no servidor: sim/não ·
+  ações críticas com `auth_time`: sim / não / não há>
 - Achados: Crítico <n> · Alto <n> · Médio <n> · Baixo <n> · Info <n>
 - Não verificáveis: <n>
 - **Bloqueios de deploy (PO-SI-0016, 14.2.1):** <lista dos Crítico/Alto em
@@ -272,6 +331,7 @@ Bloco para o chamado de avaliação (copie para a /supplog-handoff):
 | G. Dados e criptografia | ... | ... |
 | H. Uso externo | ... | ... |
 | I. Governança | ... | ... |
+| J. Sessão, ações críticas e risco | ... | ... |
 
 ## Varredura de dependências
 
@@ -315,7 +375,8 @@ aplique as correções agora, começando pelos Críticos? Se sim:
    `.env.example`, e diga ao solicitante para **gerar um novo** valor na
    origem (SSO → "Minhas aplicações", provedor da chave) — o histórico do Git
    ainda contém o antigo, e reescrever histórico é decisão do TI.
-3. Correção que muda comportamento visível (timeout, RBAC, validação) entra
+3. Correção que muda comportamento visível (expiração de sessão,
+   reautenticação em ação crítica, RBAC, validação) entra
    no roteiro de teste que você entrega ao final; o aceite é do solicitante.
 4. Dependência vulnerável: atualize a versão no manifesto e no lockfile
    (`npm install <pacote>@<versão>` / editar `requirements.txt`); se a
@@ -325,7 +386,8 @@ aplique as correções agora, começando pelos Críticos? Se sim:
    o estado real.
 
 O que esta skill **não** faz, mesmo pedindo: rotacionar segredos, reescrever
-histórico do Git, cadastrar ou alterar a aplicação no SSO, decidir se há RIPD.
+histórico do Git, cadastrar ou alterar a aplicação no SSO (inclusive o campo
+"alto risco"), decidir se há RIPD, rebaixar a classificação de risco.
 
 ### Passo 7 — Encerrar
 
@@ -341,10 +403,15 @@ submissão.
 ## Referência embutida — requisitos acionáveis das políticas
 
 _(Numeração dos próprios documentos do GED/FLUIG. Cite-a no relatório. A
-tradução para o padrão Vibe Coding está nas seções 4.1–4.8 de
+tradução para o padrão Vibe Coding está nas seções 4.1–4.9 de
 `skills/supplog-iniciar/SKILL.md`.)_
 
-### PO-SI-0016 — Política de Desenvolvimento Seguro (rev. 01, 09/11/2026)
+### PO-SI-0016 — Política de Desenvolvimento Seguro
+
+_(Base: rev. 01, de 09/11/2026, com os itens **11.1.9**, **11.2**, **11.3.8**,
+**11.4** e **12.6** já na redação da revisão que reestruturou sessão e
+classificação de risco. Onde o texto abaixo diz "numeração a confirmar", o
+requisito continua valendo, mas cite-o no relatório pelo tema, sem número.)_
 
 **6. Papéis.** 6.1 O responsável pela aplicação segue os requisitos, corrige o
 apontado, usa só canais oficiais (e-mail, Teams, Fluig — os chamados do vibe
@@ -418,29 +485,77 @@ lógica ou pacote inexistente/malicioso.
   categorias; bloqueio de dicionário, sequências, dados do usuário e termos
   da organização; sem reuso das últimas 5; checagem contra vazamentos;
   rotação 90 dias para privilégios elevados (padrão: dispensada se houver
-  checagem de vazamento mensal). 11.4.1 Logout invalida a sessão no servidor.
-  11.4.2 Consulta a banco só parametrizada — concatenação proibida. 11.4.3
-  Certificados fora de diretórios públicos e de servidores de arquivos.
-- _11.2 Só internas:_ 11.2.1 Acesso nominal por usuário (SSO não é
-  mandatório pela política; **é** pelo padrão Supplog, 4.4). 11.2.2 Sem conta
-  genérica ou compartilhada. 11.2.3 Timeout por inatividade: 15–30 min em
-  risco baixo/moderado; **2–5 min em alto risco** (dado financeiro, RH, LGPD,
-  acesso administrativo), admitida renovação por atividade com
-  reautenticação em ação crítica. 11.2.4 Conexão com o banco sem admin/root.
+  checagem de vazamento mensal). **11.1.9 Logout invalida a sessão no
+  servidor.** Também no 11.1 (numeração a confirmar; eram 11.4.2 e 11.4.3 na
+  rev. 01): consulta a banco só parametrizada — concatenação proibida;
+  certificados fora de diretórios públicos e de servidores de arquivos.
+- _11.2 Autenticação e sessão:_
+  - **11.2.1** Login pelo SSO corporativo; login próprio só com exceção
+    aprovada pela Segurança da Informação.
+  - **11.2.3** Sessão controlada no servidor. Contador só no navegador não
+    vale.
+  - **11.2.4** Tempos conforme a classificação de risco (limites máximos):
+
+    | Controle                                        | Aplicação comum              | Alto risco                                         |
+    | ----------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+    | Expiração sem uso                               | 30 minutos                   | 5 minutos                                          |
+    | Duração máxima, contada do login                | 12 horas                     | 8 horas                                            |
+    | Aviso de expiração                              | recomendado, 2 minutos antes | obrigatório, 2 minutos antes                       |
+    | "Lembrar-me"                                    | não implementar              | proibido                                           |
+    | Confirmação de identidade no login              | pelo SSO                     | o SSO pede a confirmação à Microsoft em todo login |
+    | Confirmação de identidade antes de ação crítica | no máximo 5 minutos antes    | no máximo 5 minutos antes                          |
+
+  - **11.2.5** Uso é ação do usuário que gera requisição ao servidor.
+    Polling, atualização automática de painel e verificação de sessão não
+    reiniciam a contagem.
+  - **11.2.6** A duração máxima conta a partir do login e não é reiniciada
+    pelo uso.
+  - **11.2.7** Ao expirar: encerrar a sessão no servidor e descartar os
+    tokens; redirecionar ao SSO preservando a página de retorno; não
+    executar ação enviada depois da expiração.
+  - **11.2.8** Ações críticas: aprovação, transação financeira, alteração
+    salarial ou de pagamento, exportação em massa de dados pessoais ou
+    confidenciais, gestão de usuários e permissões.
+  - **11.2.9** Antes de ação crítica, se a última confirmação de identidade
+    tiver mais de 5 minutos, mandar o usuário ao SSO com `prompt=login` e,
+    no retorno, conferir se o `auth_time` do token é posterior ao pedido.
+    Sem essa conferência, a ação não pode ser executada.
+  - Também no 11.2 (numeração a confirmar): acesso nominal, sem conta
+    genérica ou compartilhada; conexão com o banco sem admin/root.
 - _11.3 Externas:_ 11.3.1 MFA para todo acesso humano (pelo SSO); M2M por
   client credentials, mTLS ou API key rotacionável. 11.3.2 HTTPS TLS 1.2+ em
   tudo. 11.3.3 Rate limiting e proteção a credential stuffing. 11.3.4 CSP,
   HSTS, X-Frame-Options e CSRF com token. 11.3.5 Certificado de AC confiável.
   11.3.6 Só portas necessárias. 11.3.7 Sem painel admin/infra/debug exposto.
-  11.3.8 Herda 11.2.2–11.2.4.
+  **11.3.8** Aplicações externas herdam os controles das internas (11.2 e
+  11.4).
+- _11.4 Classificação de risco:_
+  - **11.4.1 a 11.4.7** Toda aplicação é classificada como comum ou de alto
+    risco; a classificação é registrada (PLANEJAMENTO) e informada no pedido
+    de cadastro no SSO (campo "alto risco" — 11.4.1 e 11.4.4). **Na dúvida,
+    alto risco.**
+  - **11.4.2** É de alto risco a aplicação que: processa dados financeiros,
+    como pagamentos, faturamento, cobrança, contas bancárias ou valores de
+    fretes e contratos; processa dados de recursos humanos ou departamento
+    pessoal, como folha de pagamento, avaliações, dados funcionais ou
+    documentos de colaboradores; processa dados pessoais sensíveis, nos
+    termos da LGPD, ou dados pessoais de clientes, parceiros ou
+    colaboradores além da identificação do próprio usuário logado; processa
+    informações classificadas como confidenciais; ou permite acesso
+    administrativo, como gestão de usuários e permissões, configuração de
+    sistemas ou de infraestrutura.
+  - **11.4.8** Controles extras do alto risco: trilha de auditoria,
+    criptografia, revisão semestral de acessos e análise da Segurança da
+    Informação.
 
 **12. Políticas de acesso** (login próprio, exceção 4.4.1 do padrão). 12.1
 Mensagem genérica na autenticação. 12.2 Bloqueio após 5 tentativas, mínimo 15
 min. 12.3 Recuperação não confirma existência de conta. 12.4 Senha nunca
 enviada em texto claro. 12.5 Redefinição só por token de uso único, 15–30
-min, invalidado após uso. 12.6 "Lembrar-me": proibido em alto risco; nas
-demais só com cookie Secure/HttpOnly/SameSite=Strict e token revogável
-invalidado no logout ou troca de senha.
+min, invalidado após uso. **12.6** "Lembrar-me": não implementar em
+aplicação comum; proibido em alto risco. Só faz sentido em aplicação sem SSO
+(exceção) — nesse caso, cookie Secure/HttpOnly/SameSite=Strict e token
+revogável invalidado no logout ou troca de senha.
 
 **13. Gestão de segredos.** 13.1 `.env` nunca commitado; no `.gitignore`. 13.2
 `.env.example` versionado com todas as chaves e valores fictícios/vazios. 13.3

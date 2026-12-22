@@ -13,7 +13,7 @@ de software**: ele define quem pode entrar e o que fica aberto; **você define
 todo o "como"**.
 
 A **fonte de verdade** técnica é a referência embutida no final deste arquivo
-(seções 4.3, 4.4, 4.4.1 e 5.4 dos Padrões de Desenvolvimento Vibe Coding v1.6,
+(seções 4.3, 4.4, 4.4.1, 4.9 e 5.4 dos Padrões de Desenvolvimento Vibe Coding v1.7,
 derivadas do documento canônico em `skills/supplog-iniciar/SKILL.md`). A trilha
 oficial do SSO está em
 [Login Único](https://docs.supplog.com/vibe-coding/login-unico/o-que-e-o-login-unico)
@@ -38,6 +38,9 @@ A missão só termina quando **tudo** abaixo for verdade:
   nem "esqueci minha senha", nem cadastro de usuário, nem usuário genérico.
 - Usuários já existentes **preservados** e vinculados ao SSO pelo claim `sub`;
   perfis e permissões (RBAC) continuam funcionando sem alteração de regra.
+- Aplicação **classificada** (comum ou alto risco); sessão controlada no
+  servidor com os tempos da classificação; ações críticas conferindo o
+  `auth_time` (seção 4.9).
 - `.env.example` com as chaves `SSO_*`; README com a seção "Autenticação
   (Login Único)" preenchida (sem secret); histórico atualizado.
 - Cadastro no SSO solicitado ao solicitante com os dados prontos para copiar.
@@ -53,7 +56,7 @@ A missão só termina quando **tudo** abaixo for verdade:
    cadastrado?"), nunca o jargão. Recomende uma resposta quando fizer sentido.
 2. **Cutover, não convivência.** O SSO **substitui** o login com senha; os dois
    não ficam lado a lado. Manter senha em paralelo é a exceção **4.4.1** e exige
-   autorização da Segurança da Informação/TI registrada no
+   aprovação da Segurança da Informação (PO-SI-0016, 11.2.1) registrada no
    `PLANEJAMENTO.md`/README. Se o solicitante insistir sem autorização,
    **sinalize** o conflito (vai pesar no crivo do TI) e siga — aprovar é do TI.
 3. **Autenticação muda; autorização fica.** O SSO decide quem entra. Perfis,
@@ -108,6 +111,16 @@ senha, tabelas de perfil/permissão que a referenciam, seed com usuários.
 **Superfície:** o que é público (landing, `/health`, webhooks, assets) e o que
 é protegido; APIs consumidas por terceiros ou automações.
 
+**Sessão hoje:** onde a expiração é decidida (servidor ou só JavaScript no
+navegador), tempos configurados, "Lembrar-me"/"manter conectado", e
+requisições automáticas (polling, `setInterval`, atualização de painel,
+verificação de sessão) — elas não podem renovar a sessão (seção 4.9).
+
+**Ações críticas existentes:** aprovação, transação financeira, alteração
+salarial ou de pagamento, exportação em massa de dado pessoal ou
+confidencial, gestão de usuários e permissões — anote as rotas que as
+executam.
+
 **Endereços:** porta local, URL de homologação, URL de produção (se já está em
 produção), presença de proxy reverso (nginx).
 
@@ -131,10 +144,25 @@ responde:
    vira login humano** — a integração passa a autenticar com `access_token` do
    SSO validado via JWKS ou chave de API rotacionável (seção 4.7). Registre
    como ponto de atenção; implemente só se o solicitante pedir nesta missão.
+6. **Classificação de risco (seção 4.9; PO-SI-0016, 11.4):** confirme com o
+   solicitante o que o código indicou — a aplicação atende a **algum**
+   critério do 11.4.2? (a) dado financeiro: pagamento, faturamento,
+   cobrança, conta bancária, valor de frete ou contrato; (b) RH ou
+   departamento pessoal: folha, avaliação, dado funcional, documento de
+   colaborador; (c) dado pessoal sensível, ou dado pessoal de clientes,
+   parceiros ou colaboradores além da identificação de quem está logado;
+   (d) informação confidencial; (e) acesso administrativo: gestão de
+   usuários e permissões, configuração de sistema ou infraestrutura. Um
+   "sim" → **alto risco**; **na dúvida, alto risco**. Confirme também a
+   lista de ações críticas levantada no diagnóstico.
 
 ### Passo 2 — Plano de integração (escrever, apresentar, confirmar)
 
 Monte o plano com: modo (bloqueio total / botão); quem pode entrar;
+classificação de risco (comum / alto risco, com o critério) e os tempos de
+sessão que ela define; ações críticas que passam a pedir reautenticação; em
+alto risco, os controles do 11.4.8 que faltam (trilha de auditoria,
+criptografia, revisão semestral de acessos, análise da SI);
 `client_id` sugerido (minúsculas, números e hífen, ex.: `ocorrencias-cd`);
 Redirect URIs por ambiente; estratégia de vínculo dos usuários existentes;
 comportamento do primeiro login; lista do que será **removido** (rotas,
@@ -142,7 +170,8 @@ templates, colunas, dependências); migrações de banco em duas etapas; pontos
 de atenção (stack fora do padrão, exceção 4.4.1, M2M pendente).
 
 - Se existir `PLANEJAMENTO.md`: atualize a seção **Segurança** (Login Único,
-  quem pode entrar, cadastro no SSO, perfis) e registre o plano em **Adendos da
+  quem pode entrar, cadastro no SSO, classificação de risco, sessão, ações
+  críticas, perfis) e registre o plano em **Adendos da
   construção**.
 - Se não existir: apresente o plano no chat; o registro permanente será a
   seção "Autenticação (Login Único)" e o histórico do README (Passo 4.9).
@@ -161,6 +190,7 @@ Nome: <nome exibido na tela de login>
 client_id: <sugerido>
 Tipo de cliente: confidencial
 Quem pode entrar: <internos | externos | ambos>
+Alto risco: <sim | não>
 Redirect URIs (uma por linha, exatamente assim):
   http://localhost:<porta>/entrar/callback
   http://localhost:<porta>/
@@ -179,6 +209,10 @@ colaboradores na rede corporativa) → `supportelogistica.com.br`; **externa**
 (acessível de fora ou por usuários externos) → `supplog.com`. Se a aplicação
 já está em produção, use o endereço atual. Fora de `localhost`, só `https`; o SSO compara byte a byte
 (barra final, esquema e porta contam).
+
+O campo **"Alto risco"** segue a classificação do Passo 1 (11.4.1 e 11.4.4);
+marcado, o SSO pede a confirmação de identidade à Microsoft em todo login da
+aplicação.
 
 Avise: o `client_secret` aparece **uma única vez** — vai direto para o `.env`,
 nunca no chat, print, README ou commit. A aplicação nasce **Aguardando
@@ -292,15 +326,66 @@ a transição). Cadastro e recuperação de senha **deixam de existir**.
   **cifrado ou server-side** — a sessão padrão do Flask é só assinada (legível
   pelo navegador), então guarde tokens fora dela (sessão server-side ou cookie
   cifrado). Guarde `sub`, nome, e-mail, `tipo`, `id_token` (para o logout),
-  `refresh_token` e o instante de expiração do access token. Tokens **nunca**
-  chegam ao front.
+  `refresh_token`, o instante de expiração do access token e três instantes
+  de controle: **login**, **último uso** e **última confirmação de
+  identidade** (`auth_time`). Tokens **nunca** chegam ao front.
 - **Renovação:** access token dura 10 min; renove pouco antes de vencer com o
   refresh token (**rotativo** — guarde sempre o último). `invalid_grant` →
   limpa a sessão e manda para `/entrar` **sem erro na tela**. Serialize
   renovações concorrentes; falha de rede/5xx com token ainda válido mantém a
   sessão.
-- **Timeout por inatividade** da sessão local (4.1): 15–30 min; 2–5 min se o
-  app trata dado sensível/confidencial.
+  Renovar token **não conta como uso** e não estende a sessão.
+- **Expiração decidida no servidor** (seção 4.9; PO-SI-0016, 11.2.3–11.2.7).
+  Em toda requisição, antes de qualquer outra coisa, o middleware confere:
+  - **sem uso:** agora − último uso > **30 min** (comum) ou **5 min** (alto
+    risco) → expirou;
+  - **duração máxima:** agora − login > **12 h** (comum) ou **8 h** (alto
+    risco) → expirou, mesmo com a pessoa trabalhando; o uso não reinicia
+    essa contagem.
+
+  Os tempos são limites máximos: deixe-os em constantes/configuração e nunca
+  acima da tabela. Contador só em JavaScript (`setTimeout`, `localStorage`)
+  **não vale** — se o app antigo fazia assim, mova a decisão para o servidor.
+- **O que conta como uso (11.2.5):** só ação da pessoa que gera requisição.
+  O middleware **não** atualiza o último uso em polling, atualização
+  automática de painel, verificação de sessão e renovação de token. Mantenha
+  **no servidor** a lista das rotas automáticas mapeadas no Passo 1 (ou faça
+  o front marcá-las e o middleware tratá-las) e deixe-as passar sem renovar.
+- **Aviso de expiração:** 2 minutos antes, a tela avisa e oferece
+  "Continuar" (uma requisição de uso) ou "Sair". O tempo restante vem de uma
+  rota do servidor que **não** renova a sessão (ex.: `/entrar/sessao`).
+  Recomendado em aplicação comum; **obrigatório** em alto risco.
+- **Ao expirar (11.2.7):** destrua a sessão no servidor e descarte os tokens;
+  página HTML → `/entrar?destino=<rota>`; API → `401`, e o front redireciona
+  preservando a página. A requisição que chegou depois da expiração **não é
+  executada**, e nada é reenviado sozinho depois do novo login — a pessoa
+  refaz a ação.
+- **"Lembrar-me" / "manter conectado":** remova se existir. Não se implementa
+  em aplicação comum e é proibido em alto risco (12.6).
+- **Ações críticas (11.2.8 e 11.2.9):** para cada rota mapeada no Passo 1
+  (aprovação, transação financeira, alteração salarial ou de pagamento,
+  exportação em massa de dado pessoal ou confidencial, gestão de usuários e
+  permissões), aplique uma verificação **no servidor** — decorator no Flask,
+  middleware/utilitário no Nitro:
+  1. agora − última confirmação de identidade ≤ 5 min → executa;
+  2. senão, **não executa**: grava o instante do pedido junto do `state` e
+     redireciona a `/entrar` com **`prompt=login`** e o destino de volta
+     para a tela da ação (Authlib:
+     `oauth.sso.authorize_redirect(redirect_uri, prompt="login")`;
+     `openid-client`: `prompt: 'login'` nos parâmetros);
+  3. no `/entrar/callback`, depois das validações de sempre, confira que o
+     **`auth_time` do `id_token` é posterior ao instante do pedido**; sem o
+     claim ou com valor anterior → recuse, sem abrir a confirmação;
+  4. atualize a última confirmação de identidade na sessão e devolva a
+     pessoa à tela da ação para concluí-la.
+
+  Esconder o botão ou pedir "tem certeza?" no front não substitui a
+  conferência. Requisição de API a uma ação crítica sem confirmação recente
+  responde `401`/`403` com um código que o front reconhece para iniciar a
+  reautenticação.
+- **Alto risco (11.4.8):** confira ou implemente a trilha de auditoria das
+  ações (4.8), a criptografia em trânsito e em repouso, e uma listagem de
+  usuários, perfis e último acesso para a revisão semestral de acessos.
 - **Adaptador:** mantenha a interface que o resto do código já usa
   (`current_user`, `session["usuario_id"]`, `event.context.usuario`, hook…) e
   faça-a ler da nova sessão. O objetivo é que rotas, services e templates que
@@ -381,8 +466,9 @@ não podem restar no projeto (fora de histórico/changelog).
 
 - README: seção **Autenticação (Login Único)** com modo, quem pode entrar,
   `client_id` (**nunca** o secret), Redirect URIs por ambiente, variáveis
-  `SSO_*`, comportamento do primeiro login e o que aconteceu com o login
-  antigo. Apague instruções de senha em "Como rodar localmente" (ex.: "entre
+  `SSO_*`, classificação de risco, tempos de sessão, ações críticas com
+  reautenticação, comportamento do primeiro login e o que aconteceu com o
+  login antigo. Apague instruções de senha em "Como rodar localmente" (ex.: "entre
   com admin/123"). Entrada no **Histórico de alterações**.
 - `PLANEJAMENTO.md` (se existir): Segurança e Adendos atualizados.
 - Se a stack está fora do padrão ou houve exceção 4.4.1: registrado como
@@ -398,6 +484,19 @@ não podem restar no projeto (fora de histórico/changelog).
 - [ ] Middleware de bloqueio total (ou botão oficial) — nenhuma página
       protegida acessível sem sessão, inclusive por requisição direta.
 - [ ] Logout encerra a sessão **no SSO**; `invalid_grant` → `/entrar` sem erro.
+- [ ] Classificação de risco registrada (README/PLANEJAMENTO) e informada no
+      cadastro do SSO (campo "Alto risco").
+- [ ] Expiração por falta de uso e duração máxima decididas **no servidor**,
+      dentro da tabela (30 min/12 h; alto risco 5 min/8 h); polling,
+      atualização automática, verificação de sessão e renovação de token não
+      renovam; ao expirar, sessão e tokens descartados, retorno preservado e
+      ação não executada; aviso 2 min antes (obrigatório em alto risco);
+      nenhum "Lembrar-me".
+- [ ] Toda ação crítica confere a confirmação de identidade (≤ 5 min) no
+      servidor; reautenticação com `prompt=login` e `auth_time` posterior ao
+      pedido.
+- [ ] Alto risco: trilha de auditoria, criptografia e listagem para a
+      revisão semestral de acessos.
 - [ ] `USUARIO.SsoSub` única; vínculo por `sub` (e-mail só no primeiro login,
       verificado); genéricos desativados; RBAC intacto.
 - [ ] `tipo == INTERNO` validado no servidor quando só internos entram.
@@ -423,6 +522,13 @@ O aceite funcional é do solicitante. Entregue o roteiro em linguagem acessível
    o SSO; chamada de API sem sessão devolve `401`.
 5. **Sair:** encerra a sessão também no SSO — voltar ao app pede login de novo.
 6. Se só internos: uma conta externa recebe `403`.
+7. **Expiração:** deixar a tela parada além do tempo (30 min; 5 min em alto
+   risco) e tentar salvar algo — a aplicação manda para o login, volta na
+   mesma página e **não** grava o que foi enviado. Uma tela que se atualiza
+   sozinha não mantém a sessão viva. Em alto risco, o aviso aparece 2
+   minutos antes.
+8. **Ação crítica** (se houver): executá-la mais de 5 minutos depois de
+   entrar leva ao SSO para confirmar a identidade e só então conclui.
 
 Depois do OK do solicitante, aplique a **migração 2** (4.7).
 
@@ -453,7 +559,7 @@ para produção). Relembre os pontos de atenção registrados.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.6) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.7) — referência embutida
 
 _(Trechos que regem a integração. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md` — ao mudar o padrão lá, atualize aqui.)_
@@ -478,7 +584,9 @@ estático público: não se aplica.
 **Cadastro** (pelo responsável em supplog.com → Minhas aplicações → Nova
 aplicação): nome; `client_id` (minúsculas, números, hífen; não muda); tipo
 **confidencial** quando há back-end (público só para front sem servidor; PKCE
-exigido para ambos); "Quem pode entrar" (internos/externos/ambos); Redirect
+exigido para ambos); "Quem pode entrar" (internos/externos/ambos); campo
+**"alto risco"** conforme a classificação (4.9) — marcado, o SSO pede a
+confirmação de identidade à Microsoft em todo login; Redirect
 URIs byte a byte — `<SSO_APP_URL>/entrar/callback` e `<SSO_APP_URL>/` por
 ambiente, inclusive `http://localhost:<porta>/...`; fora de `localhost`, só
 `https`. O `client_secret` aparece uma vez → `.env`. A aplicação nasce
@@ -494,7 +602,8 @@ Redirect URI de aplicação aprovada reenvia para aprovação.
 | Scopes                         | `openid profile email`                                                                                    |
 | Fluxo                          | Authorization Code + **PKCE (S256)**, obrigatório mesmo com client secret                                 |
 | Autenticação no token endpoint | `client_secret_basic` (confidencial) ou `none` (público)                                                  |
-| Claims (no `id_token`)         | `sub`, `name`, `full_name`, `email`, `email_verified`, `tipo` (`INTERNO`/`EXTERNO`), `department`, `job_title`, `picture`. **Não existe endpoint userinfo.** |
+| Claims (no `id_token`)         | `sub`, `name`, `full_name`, `email`, `email_verified`, `tipo` (`INTERNO`/`EXTERNO`), `department`, `job_title`, `picture`, `auth_time` (última confirmação de identidade). **Não existe endpoint userinfo.** |
+| Reautenticação                 | `prompt=login` no authorization endpoint força nova confirmação de identidade; o `id_token` traz o `auth_time` atualizado (4.9) |
 | Vida dos tokens                | `access_token` JWT RS256, 10 min; `id_token` 1 h; `refresh_token` opaco e **rotativo**                    |
 
 **Variáveis de ambiente** (`.env`; mesmas chaves sem valor no `.env.example`):
@@ -531,9 +640,11 @@ Node/Nitro: `openid-client` ou porte da referência `supportelogistica/docs` +
   `end_session_endpoint` com `id_token_hint` + `post_logout_redirect_uri`).
 - **Sessão:** cookie `httpOnly`, `SameSite=Lax`, `Secure` em produção,
   conteúdo cifrado ou server-side; guarda `sub`, nome, e-mail, `tipo`,
-  `id_token`, `refresh_token`, expiração do access token; tokens nunca no
-  front.
-- **Renovação:** access token de 10 min renovado com refresh **rotativo**
+  `id_token`, `refresh_token`, expiração do access token e os instantes do
+  login, do último uso e da última confirmação de identidade; tokens nunca
+  no front. Expiração e ações críticas: 4.9.
+- **Renovação:** não conta como uso nem estende a sessão (4.9); access token
+  de 10 min renovado com refresh **rotativo**
   (guardar sempre o último; reuso de antigo revoga a cadeia); `invalid_grant`
   → limpa sessão e volta a `/entrar` sem erro na tela; renovações concorrentes
   serializadas; falha de rede/5xx com token válido mantém a sessão.
@@ -568,6 +679,10 @@ Node/Nitro: `openid-client` ou porte da referência `supportelogistica/docs` +
 - [ ] Redirect URIs de produção cadastradas exatamente iguais; HTTPS e headers
       `X-Forwarded-*` no nginx.
 - [ ] Nenhuma tela, rota, tabela ou coluna de senha própria.
+- [ ] Sessão conforme 4.9: expiração decidida no servidor e dentro da tabela;
+      polling não renova; ação crítica confere o `auth_time`; sem
+      "Lembrar-me"; campo "alto risco" do cadastro coerente com o
+      PLANEJAMENTO.
 
 **Erros comuns:** `invalid_redirect_uri` → URI não cadastrada byte a byte
 (barra final, `http`/`https`, porta). `invalid_client` → aplicação não
@@ -581,14 +696,76 @@ pessoa não corresponde ao "Quem pode entrar" do cadastro.
 ### 4.4.1 Login próprio (exceção)
 
 Login com senha na própria aplicação **não é permitido** em aplicação nova e
-**deve ser substituído** nas existentes. Admite-se só como exceção autorizada
-pela Segurança da Informação/TI, registrada no `PLANEJAMENTO.md`/README (ex.:
-legado em adaptação ao SSO). Enquanto a exceção vigorar: hash bcrypt/argon2;
+**deve ser substituído** nas existentes. Admite-se só como exceção aprovada
+pela Segurança da Informação (PO-SI-0016, 11.2.1), registrada no
+`PLANEJAMENTO.md`/README (ex.: legado em adaptação ao SSO); as regras de
+sessão e de classificação de risco da 4.9 valem do mesmo jeito. Enquanto a exceção vigorar: hash bcrypt/argon2;
 mínimo 14 caracteres com 4 categorias; bloqueio de dicionário/padrões/termos da
 org; histórico das últimas 5; rotação 90 dias em privilégios elevados; bloqueio
 ≥ 15 min após 5 tentativas; mensagens genéricas; recuperação só por token de
 uso único (15–30 min). Acesso máquina-a-máquina não é login próprio: segue 4.7
 (client credentials, mTLS ou API keys rotacionáveis).
+
+### 4.9 Sessão, ações críticas e classificação de risco
+
+Tradução dos itens 11.2 e 11.4 da PO-SI-0016. Vale para toda aplicação com
+login; as externas herdam os mesmos controles (11.3.8).
+
+**Classificação de risco (11.4).** Alto risco = atende a **pelo menos um**
+critério do 11.4.2: (1) dados financeiros — pagamentos, faturamento,
+cobrança, contas bancárias, valores de fretes e contratos; (2) dados de RH ou
+departamento pessoal — folha, avaliações, dados funcionais, documentos de
+colaboradores; (3) dados pessoais sensíveis (LGPD) ou dados pessoais de
+clientes, parceiros ou colaboradores além da identificação do próprio usuário
+logado; (4) informações classificadas como confidenciais; (5) acesso
+administrativo — gestão de usuários e permissões, configuração de sistemas ou
+de infraestrutura. **Na dúvida, alto risco.** Registrada no
+`PLANEJAMENTO.md`/README e no campo "alto risco" do cadastro no SSO.
+
+**Tempos (tabela do 11.2.4)** — limites máximos:
+
+| Controle                                        | Aplicação comum              | Alto risco                                         |
+| ----------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| Expiração sem uso                               | 30 minutos                   | 5 minutos                                          |
+| Duração máxima, contada do login                | 12 horas                     | 8 horas                                            |
+| Aviso de expiração                              | recomendado, 2 minutos antes | **obrigatório**, 2 minutos antes                   |
+| "Lembrar-me"                                    | não implementar              | **proibido**                                       |
+| Confirmação de identidade no login              | pelo Login Único             | o SSO pede a confirmação à Microsoft em todo login |
+| Confirmação de identidade antes de ação crítica | no máximo 5 minutos antes    | no máximo 5 minutos antes                          |
+
+**Regras da sessão:**
+
+1. Login pelo SSO corporativo (11.2.1); login próprio só com exceção
+   aprovada pela SI (4.4.1).
+2. Sessão controlada **no servidor** (11.2.3): ele guarda login e último uso
+   e decide a expiração a cada requisição. Contador só no navegador não
+   vale. Logout invalida a sessão no servidor (11.1.9) e no SSO.
+3. Uso é ação do usuário que gera requisição ao servidor (11.2.5). Polling,
+   atualização automática de painel, verificação de sessão e renovação de
+   token **não** reiniciam a contagem.
+4. A duração máxima conta do login e não é reiniciada pelo uso (11.2.6).
+5. Aviso 2 minutos antes, com o tempo restante vindo de rota que não renova
+   a sessão.
+6. Ao expirar (11.2.7): encerrar a sessão no servidor e descartar os tokens;
+   redirecionar ao SSO preservando a página de retorno (API: `401`); **não
+   executar** a ação enviada depois da expiração.
+7. "Lembrar-me" (12.6): não implementar; proibido em alto risco.
+
+**Ações críticas (11.2.8 e 11.2.9):** aprovação, transação financeira,
+alteração salarial ou de pagamento, exportação em massa de dados pessoais ou
+confidenciais, gestão de usuários e permissões. Antes de executar, o servidor
+confere a última confirmação de identidade; com mais de 5 minutos, manda a
+pessoa ao SSO com `prompt=login` e, no retorno, confere que o `auth_time` do
+`id_token` é posterior ao pedido. Sem essa conferência, a ação não é
+executada.
+
+**Controles extras do alto risco (11.4.8):** trilha de auditoria,
+criptografia em trânsito e em repouso, revisão semestral de acessos e
+análise da Segurança da Informação.
+
+**Não-conformidades:** timeout só no front-end; polling renovando a sessão;
+tempos acima da tabela; ação crítica sem conferência do `auth_time`;
+"Lembrar-me" em aplicação de alto risco.
 
 ### 5.4 Autenticação por ambiente
 

@@ -17,7 +17,7 @@ acontecer depois**, em português claro.
 > colar. A skill prepara o pacote; a abertura do chamado é do solicitante.
 
 A **fonte de verdade** é a referência embutida no final deste arquivo (Padrões de
-Desenvolvimento Vibe Coding v1.6, derivada do documento canônico
+Desenvolvimento Vibe Coding v1.7, derivada do documento canônico
 `skills/supplog-iniciar/SKILL.md` do repositório de skills da
 Supplog).
 
@@ -172,7 +172,7 @@ anterior, sobrescreva):
 # Guia de Handoff — <Nome da Aplicação>
 
 > Gerado por /supplog-handoff em <data>. Base: Padrões de Desenvolvimento Vibe
-> Coding (v1.6). Este guia orienta o chamado de avaliação ao TI — quem
+> Coding (v1.7). Este guia orienta o chamado de avaliação ao TI — quem
 > aprova ou reprova é o TI (SLA na seção "Depois do chamado").
 
 ## O pacote
@@ -328,7 +328,7 @@ mesmo chamado; e o prazo de resposta esperado é o SLA de 10 dias úteis.
 
 ---
 
-## Padrões de Desenvolvimento Vibe Coding (v1.6) — referência embutida
+## Padrões de Desenvolvimento Vibe Coding (v1.7) — referência embutida
 
 _(Trechos relevantes ao handoff. Numeração idêntica à do documento canônico
 `skills/supplog-iniciar/SKILL.md`.)_
